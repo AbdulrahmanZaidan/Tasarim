@@ -10,7 +10,7 @@ Kaynak: `sim/ta8/hw/cpu.py` (üretilmiştir, elle düzenlemeyin). Bacak numarala
 
 | Modül | Plan (15.1) | Netlist | Kurulmayan | Açıklanmamış fark |
 |---|---:|---:|---:|---:|
-| M1 Saat / reset / durdurma | 14 | 11 | 3 | 0 |
+| M1 Saat / reset / durdurma | 14 | 14 | 0 | 0 |
 | M2 Kontrol ünitesi | 13 | 13 | 0 | 0 |
 | M3 Adres registerları | 22 | 22 | 0 | 0 |
 | M4 Veri ve ALU | 8 | 8 | 0 | 0 |
@@ -18,12 +18,9 @@ Kaynak: `sim/ta8/hw/cpu.py` (üretilmiştir, elle düzenlemeyin). Bacak numarala
 | M5 Bellek + I/O | 6 | 6 | 0 | 0 |
 | M6 VGA | 19 | 19 | 0 | 0 |
 | M7 PS/2 klavye | 6 | 6 | 0 | 0 |
-| **Toplam (CPU + M6 + M7)** | **92** | **88** | **4** | **0** |
+| **Toplam (CPU + M6 + M7)** | **92** | **91** | **1** | **0** |
 
 Kurulmayanlar:
-- M1 NE555 ×1: kapsam dışı: yavaş saat kaynağı; MCLK test tezgâhından
-- M1 74HC153 ×1: kapsam dışı: saat kaynağı seçici
-- M1 74HC14 ×1: kapsam dışı: RC reset / buton debounce / 555 kare dalgası
 - AUX 74HC00 ×1: kapsam dışı değil: 138'li WAIT (DOGRULAMA 2.5) ve G1 = CLK düzeltmesiyle NAND(MEMW_L, /VWR_s) ve OR kalktı; 12 NAND'ın 7'si yetiyor, 2. yardımcı 74HC00 gereksiz
 
 ## M1 Saat / reset / durdurma
@@ -270,6 +267,65 @@ FF1 BRK (10): commit'te (CLK, LED dalı) BRK D örneklenir. BRK_L = 1 → STOP �
 | 14 | `/Q3` | — (boş) |
 | 15 | `Q3` | `VWR_s` |
 | 16 | `VCC` | *VCC* (güç) |
+
+### U112 · 74HC153
+
+Saat kaynağı seçici (3.2): MCLK = I[S1 S0]. I0 4 MHz osilatör (1 MHz CPU, varsayılan), I1 6/8 MHz osilatör soketi (boşsa 10k pull-down), I2 NE555 (74HC14 ile keskinleştirilmiş), I3 Arduino pini (iz modu). S0 = CLKSEL0 anahtarı, S1 = SLOW anahtarı: SLOW = 1 iki yavaş kaynakta (555, Arduino); aynı net VGA zamanlama ROM'unun A16'sına gider (8.5). Yalnız makine dururken ve reset basılıyken değiştirilir: anahtar dönerken MCLK'de kısa darbe olabilir. 2. yarı boş: /2E = VCC, girişleri GND.
+
+| Bacak | Pin | Net |
+|---:|---|---|
+| 1 | `/1E` | `GND` |
+| 2 | `S1` | `SLOW` |
+| 3 | `1I3` | `ARD_CLK` |
+| 4 | `1I2` | `CLK555` |
+| 5 | `1I1` | `OSC_ALT` |
+| 6 | `1I0` | `OSC4` |
+| 7 | `1Y` | `MCLK` |
+| 8 | `GND` | *GND* (güç) |
+| 9 | `2Y` | — (boş) |
+| 10 | `2I0` | `GND` |
+| 11 | `2I1` | `GND` |
+| 12 | `2I2` | `GND` |
+| 13 | `2I3` | `GND` |
+| 14 | `S0` | `CLKSEL0` |
+| 15 | `/2E` | `VCC` |
+| 16 | `VCC` | *VCC* (güç) |
+
+### U113 · 74HC14
+
+Schmitt tetikli tersleyiciler (3.3, 3.4). 1–2: açılış/RESET RC düğümü → /RESET (RST_RC: 10k VCC'ye, 10 µF GND'ye; RESET butonu ve Arduino'nun açık-akaç hattı düğümü GND'ye çeker; düşük = reset). 3: GO butonu (GO_RC: 10k VCC'ye, 100 nF GND'ye, buton GND'ye; basılı = GO_BTN 1). 4–5: 555 çıkışı iki kez terslenir, keskin kenarlı CLK555. 6 boş, girişi GND.
+
+| Bacak | Pin | Net |
+|---:|---|---|
+| 1 | `1A` | `RST_RC` |
+| 2 | `1Y` | `RST_INV` |
+| 3 | `2A` | `RST_INV` |
+| 4 | `2Y` | `/RESET` |
+| 5 | `3A` | `GO_RC` |
+| 6 | `3Y` | `GO_BTN` |
+| 7 | `GND` | *GND* (güç) |
+| 8 | `4Y` | `/CLK555` |
+| 9 | `4A` | `T555` |
+| 10 | `5Y` | `CLK555` |
+| 11 | `5A` | `/CLK555` |
+| 12 | `6Y` | — (boş) |
+| 13 | `6A` | `GND` |
+| 14 | `VCC` | *VCC* (güç) |
+
+### U114 · NE555
+
+Yavaş saat (3.2), kararsız: R1 = 1k (VCC–DIS), R2 = 1k + 1 MΩ pot (DIS–THR), C = 100 nF ya da 1 µF (jumper: hızlı/yavaş aralık), CV 10 nF GND'ye. Simülasyonda R1 = 1k, R2 = 1k, C = 100 nF.
+
+| Bacak | Pin | Net |
+|---:|---|---|
+| 1 | `GND` | *GND* (güç) |
+| 2 | `TRIG` | `C555` |
+| 3 | `OUT` | `T555` |
+| 4 | `/RESET` | `VCC` |
+| 5 | `CV` | `CV555` |
+| 6 | `THR` | `C555` |
+| 7 | `DIS` | `D555` |
+| 8 | `VCC` | *VCC* (güç) |
 
 ## M2 Kontrol ünitesi
 
@@ -2294,6 +2350,8 @@ Zaman aşımı (9): 22k / 10 nF, 3. 1N4148 ile KCLK düşükken boşalır. KCLK 
 
 | Net | Tür | Değer |
 |---|---|---|
+| `OSC_ALT` | pull (10k aşağı) | 0 |
+| `ARD_CLK` | pull (10k aşağı) | 0 |
 | `AB0` | pull (10k yukarı) | 1 |
 | `AB1` | pull (10k yukarı) | 1 |
 | `AB2` | pull (10k yukarı) | 1 |
@@ -2333,10 +2391,12 @@ Zaman aşımı (9): 22k / 10 nF, 3. 1N4148 ile KCLK düşükken boşalır. KCLK 
 | `KDATA` | pull (10k yukarı) | 1 |
 | `KINH` | pull (10k aşağı) | 0 |
 | `MANUAL` | sabit (5. hafta, pasif değer) | 0 |
-| `/RESET` | test tezgâhı girişi | varsayılan 1 |
-| `GO_BTN` | test tezgâhı girişi | varsayılan 0 |
+| `RST_RC` | test tezgâhı girişi | varsayılan 1 |
+| `GO_RC` | test tezgâhı girişi | varsayılan 1 |
 | `STEPMODE` | test tezgâhı girişi | varsayılan 0 |
 | `MICRO` | test tezgâhı girişi | varsayılan 0 |
+| `CLKSEL0` | test tezgâhı girişi | varsayılan 0 |
+| `SLOW` | test tezgâhı girişi | varsayılan 0 |
 | `/BP_EN` | test tezgâhı girişi | varsayılan 1 |
 | `BP0` | test tezgâhı girişi | varsayılan 0 |
 | `BP1` | test tezgâhı girişi | varsayılan 0 |
@@ -2360,14 +2420,12 @@ Zaman aşımı (9): 22k / 10 nF, 3. 1N4148 ile KCLK düşükken boşalır. KCLK 
 | `DIP3` | test tezgâhı girişi | varsayılan 0 |
 | `DIP4` | test tezgâhı girişi | varsayılan 0 |
 | `DIP5` | test tezgâhı girişi | varsayılan 0 |
-| `SLOW` | test tezgâhı girişi | varsayılan 0 |
-| `MCLK` | saat | yarım periyot 125 ns |
+| `OSC4` | saat | yarım periyot 125 ns |
 | `OSC25` | saat | yarım periyot 20 ns |
 
 ## Notlar
 
-- M1 kapsam dışı: NE555, 74HC153 (kaynak seçici; MCLK doğrudan test tezgâhından), 74HC14 (RC/debounce).
-- M2 kapsam dışı: MANUAL paneli yok: MANUAL = 0 (uROM /OE açık); 24 latch girişindeki 47k pull-down'lar ve DB DIP anahtarları da panelle birlikte.
+- M2: MANUAL paneli bu kartta yok (build(panel=...) ile eklenir): MANUAL = 0, uROM /OE açık.
 - AB: 16× 10k pull-up (boşta FFFF).
 - DB: 8× 10k pull-down (boşta 00).
 - Planda yardımcı 74HC00 ×2. 138'li WAIT çözümüyle (DOGRULAMA 2.5) NAND(MEMW_L, /VWR_s) kapısı kalktı ve Johnson 3 NAND + 1 OR oldu; 12 NAND'ın 7'si kullanılıyor (M1 U103: 4, U501: 3). 2. yardımcı 74HC00 gereksiz, netlist'te yok.

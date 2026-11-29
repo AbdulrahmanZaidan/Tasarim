@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TA-8 7. Hafta Raporu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Tek sütun rapor: özet, araştırma (soru-cevap, kitler), assembly simülasyonu (ekran, ölçümler), gelecek hafta */
+:root {
+  --paper: #f3f5f2; --card: #ffffff; --ink: #172019; --muted: #5a665d; --line: #d4dbd5;
+  --accent: #1d6a46; --copper: #ad6224; --term: #1a221c; --term-fg: #d9e6dc; --term-dim: #7f9486;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #101512; --card: #171e19; --ink: #e5ebe6; --muted: #97a59b; --line: #2b352e;
+  --accent: #52b386; --copper: #de9551; --term: #0b0f0c; --term-fg: #cfe0d4; --term-dim: #6f8377; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #101512; --card: #171e19; --ink: #e5ebe6; --muted: #97a59b; --line: #2b352e;
+  --accent: #52b386; --copper: #de9551; --term: #0b0f0c; --term-fg: #cfe0d4; --term-dim: #6f8377; color-scheme: dark }
+
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--f-body); }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 40px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px; }
+h1, h2 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.1rem; line-height: 1.15; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: .95rem; font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+ul { margin: 0; padding-left: 1.15em; display: grid; gap: 4px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: .85em; background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+.eyebrow { font: 500 .75rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--f-mono); }
+.cap { font-size: .8rem; color: var(--muted); }
+section { display: grid; gap: 16px; }
+section > p, section > ul { max-width: 66ch; }
+
+header { display: grid; gap: 10px; }
+.meta { color: var(--muted); }
+
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.summary div { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.summary .eyebrow { color: var(--copper); }
+.summary p { font-size: .9rem; line-height: 1.45; }
+
+.qa { display: grid; gap: 0; }
+.q { display: grid; grid-template-columns: 210px 1fr; gap: 18px; padding-block: 14px; border-top: 1px solid var(--line); }
+.q > div { min-width: 0; display: grid; gap: 6px; font-size: .92rem; }
+.q h3 { font-size: .95rem; }
+
+.tbl { overflow-x: auto; }
+.tbl table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+.tbl th, .tbl td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+.tbl th { font: 500 .72rem var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tbl td:first-child { font-weight: 600; white-space: nowrap; }
+.tbl td.num, .tbl th.num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl td.plan { color: var(--copper); }
+
+.screen { background: var(--term); color: var(--term-fg); border-radius: 6px; padding: 14px 16px; overflow-x: auto; display: grid; gap: 10px; }
+.screen pre { margin: 0; font: .8rem/1.35 var(--f-mono); }
+.screen .cmd { color: var(--term-dim); }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.duo > div { min-width: 0; display: grid; gap: 8px; align-content: start; }
+
+.finding { border-left: 3px solid var(--copper); padding: 4px 0 4px 14px; display: grid; gap: 6px; max-width: 66ch; }
+
+.next { counter-reset: n; list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.next li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; }
+.next li::before { counter-increment: n; content: counter(n); font: 500 .8rem/1.6 var(--f-mono); color: var(--accent); }
+footer { font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+
+@media (max-width: 620px) {
+  h1 { font-size: 1.7rem; }
+  .summary, .duo { grid-template-columns: 1fr; }
+  .q { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* Sekmeler: genel bakış (ilerleme çubukları), Deniz (yazılım), Abdurrahman (donanım) */
+:root { --todo: #dde3de; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --todo: #2a332d; --on-accent: #0c140f; } }
+:root[data-theme="dark"] { --todo: #2a332d; --on-accent: #0c140f; }
+[hidden] { display: none !important; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs a { padding: 10px 14px; font-weight: 600; font-size: .95rem; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs a small { font-weight: 500; color: var(--muted); }
+.panel { display: grid; gap: 40px; }
+
+.goal-text { font: 600 1.55rem/1.25 var(--f-display); max-width: 32ch; text-wrap: balance; }
+.cal { display: grid; gap: 8px; }
+.cal-bar { display: grid; grid-template-columns: 10fr 23fr; gap: 3px; }
+.cal-bar div { height: 10px; border-radius: 3px; background: var(--todo); overflow: hidden; }
+.cal-bar i { display: block; height: 100%; background: var(--ink); }
+.cal-lbl { display: grid; grid-template-columns: 10fr 23fr; gap: 3px; font-size: .78rem; color: var(--muted); }
+.cal-lbl b { color: var(--ink); font-weight: 600; }
+
+.tracks { display: grid; gap: 14px; }
+.track { display: grid; gap: 14px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.track-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.track-head h3 { font: 600 1.4rem/1.1 var(--f-display); }
+.track-head h3 small { display: block; font: 500 .8rem var(--f-body); color: var(--muted); margin-top: 4px; }
+.pct { font: 600 2.8rem/1 var(--f-display); font-variant-numeric: tabular-nums; text-align: right; }
+.pct small { display: block; font: 500 .8rem var(--f-body); color: var(--muted); margin-top: 4px; }
+.segs { display: flex; gap: 3px; height: 30px; }
+.segs span { min-width: 0; border-radius: 3px; background: var(--todo); color: var(--muted); font-size: .72rem; line-height: 30px; padding: 0; white-space: nowrap; overflow: hidden; }
+.segs span:not(:empty) { padding-left: 8px; }
+.wrap > *, .panel > *, .tracks > * { min-width: 0; }
+.segs .done { background: var(--accent); color: var(--on-accent); }
+.segs .doing { background: var(--copper); color: var(--on-accent); }
+.parts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 5px 20px; font-size: .84rem; }
+.parts li { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; min-width: 0; }
+.parts li::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--todo); border: 1px solid var(--line); box-sizing: border-box; }
+.parts li.done::before { background: var(--accent); border-color: var(--accent); }
+.parts li.doing::before { background: var(--copper); border-color: var(--copper); }
+.parts li em { font-style: normal; font-family: var(--f-mono); font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend span::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--todo); border: 1px solid var(--line); box-sizing: border-box; }
+.legend .l-done::before { background: var(--accent); border-color: var(--accent); }
+.legend .l-doing::before { background: var(--copper); border-color: var(--copper); }
+
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.col h3 { font: 600 1.5rem/1 var(--f-display); display: flex; align-items: baseline; gap: 8px; }
+.col h3 small { font: 500 .8rem var(--f-mono); color: var(--muted); }
+.col.done h3 { color: var(--accent); } .col.doing h3 { color: var(--copper); }
+.col ul { list-style: none; padding: 0; gap: 10px; }
+.col li { display: grid; grid-template-columns: 16px 1fr; gap: 6px; line-height: 1.35; font-size: .92rem; }
+.col li::before { font-family: var(--f-mono); font-weight: 600; }
+.col.done li::before { content: "✓"; color: var(--accent); }
+.col.doing li::before { content: "→"; color: var(--copper); }
+.col.todo li::before { content: "○"; color: var(--muted); }
+.col li small { display: block; color: var(--muted); font-size: .8rem; }
+
+.miles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+.miles li { position: relative; padding: 18px 10px 0 0; border-top: 2px solid var(--line); font-size: .82rem; line-height: 1.3; min-width: 0; }
+.miles li::before { content: ""; position: absolute; top: -8px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); box-sizing: border-box; }
+.miles li b { display: block; font: 500 .72rem var(--f-mono); color: var(--muted); margin-bottom: 2px; }
+.miles li.now::before { background: var(--copper); border-color: var(--copper); }
+.miles li.now b { color: var(--copper); }
+
+.person { display: grid; gap: 6px; }
+.person p { max-width: 66ch; }
+figure { margin: 0; display: grid; gap: 8px; }
+figure .img { background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 8px; overflow-x: auto; }
+figure img { display: block; width: 100%; min-width: 520px; height: auto; }
+figcaption { font-size: .8rem; color: var(--muted); }
+.note { border: 1px solid var(--line); border-left: 3px solid var(--copper); border-radius: 0 6px 6px 0; padding: 12px 14px; display: grid; gap: 8px; max-width: 70ch; background: var(--card); }
+.note ul { font-size: .9rem; }
+
+@media (max-width: 620px) {
+  .cols, .parts { grid-template-columns: 1fr; }
+  .parts { grid-template-rows: none; grid-auto-flow: row; }
+  .miles { grid-template-columns: 1fr; }
+  .miles li { border-top: 0; border-left: 2px solid var(--line); padding: 0 0 14px 18px; }
+  .miles li::before { top: 0; left: -8px; }
+  .pct { font-size: 2.2rem; text-align: left; }
+}
+
+/* 6. hafta: derleyici zinciri, aşamalar, ağaç çizimi */
+section > *, .duo > * { min-width: 0; }
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+.flow > div { flex: 1 1 80px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 2px; }
+.flow > div b { font: 600 1rem var(--f-display); }
+.flow > div span { font: .78rem var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.flow > div small { font-size: .76rem; color: var(--muted); }
+.flow > div.hl { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.flow > i { align-self: center; font-style: normal; color: var(--muted); }
+.stages { display: grid; gap: 0; }
+.stage { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
+.stage .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 .9rem/28px var(--f-mono); text-align: center; }
+.stage > div { display: grid; gap: 6px; min-width: 0; font-size: .92rem; max-width: 66ch; }
+.stage h3 small { font: 500 .75rem var(--f-mono); color: var(--muted); margin-left: 6px; }
+.screen pre .cmd, .screen .cmd { color: var(--term-dim); }
+figure .img.tree { background: var(--card); }
+.tree svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; }
+.tree .edges line { stroke: var(--muted); stroke-width: 1.5; }
+.tree .op circle { fill: var(--accent); }
+.tree .op text { fill: var(--on-accent); font: 600 18px var(--f-mono); text-anchor: middle; }
+.tree .leaf rect { fill: var(--paper); stroke: var(--line); }
+.tree .leaf text { fill: var(--ink); font: 14px var(--f-mono); text-anchor: middle; }
+.duo > ul { align-content: start; font-size: .92rem; }
+@media (max-width: 620px) { .flow > i { display: none; } .flow > div { flex-basis: 40%; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="eyebrow">Bitirme projesi · Haftalık durum</span>
+    <h1>TA-8: 7. hafta raporu</h1>
+    <p class="meta mono">8–14 Aralık 2026 · Simülasyon dönemi, hafta 7 / 10 · <a href="hafta6.html">6. hafta raporu</a></p>
+    <p class="cap">Ad: <b>TA-8</b>. TA, Taha ve Abdurrahman'ın baş harfleri; 8, işlemcinin 8 bitlik olması. Terimlerin sade açıklaması <a href="#sozluk">Sözlük</a> sekmesinde.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Rapor bölümleri">
+    <a href="#genel" id="t-genel" role="tab" aria-controls="genel" aria-selected="true">Genel bakış</a>
+    <a href="#deniz" id="t-deniz" role="tab" aria-controls="deniz" aria-selected="false">Deniz <small>· yazılım</small></a>
+    <a href="#abdurrahman" id="t-abdurrahman" role="tab" aria-controls="abdurrahman" aria-selected="false">Abdurrahman <small>· donanım</small></a>
+    <a href="#sozluk" id="t-sozluk" role="tab" aria-controls="sozluk" aria-selected="false">Sözlük <small>· terimler</small></a>
+  </nav>
+
+  <div class="panel" id="genel" role="tabpanel" aria-labelledby="t-genel">
+    <section>
+      <span class="eyebrow">Hedef · Haziran 2027</span>
+      <p class="goal-text">74HC entegrelerle breadboard üzerinde kendi 8-bit bilgisayarımız. Sonunda C ile yazılmış Snake oyunu onda çalışacak.</p>
+      <div class="cal" aria-label="Takvim: simülasyon döneminin 7. haftası">
+        <div class="cal-bar"><div><i style="width: 70%"></i></div><div></div></div>
+        <div class="cal-lbl"><span><b>Simülasyon</b> · hafta 7 / 10</span><span><b>Breadboard yapımı</b> · Ocak – Haziran 2027</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Bu hafta, kısaca</h2>
+      <ul>
+        <li><b>Snake oyunu C ile yazıldı</b> ve bizim derleyicimizle derleniyor. Derleyicinin gerçek sınavıydı: oyun ilk denemede doğru çalıştı. Emülatörde ve terminalde oynanıyor.</li>
+        <li><b>Hız yetiyor:</b> bir hamle yaklaşık yarım milisaniye; ekrana bütün yazmalar, ekranın boş çizildiği kısa aralığa sığıyor.</li>
+        <li><b>Saat modülünün (M1) kalan üç entegresi eklendi:</b> saat kaynağı seçici, yavaş saat (555) ve buton/reset temizleyici. Makine artık 4 kaynaktan birinden saat alabiliyor; en yavaşta her adım gözle izlenebiliyor.</li>
+        <li><b>MANUAL paneli:</b> mikrokod yerine kontrol hatlarını anahtarlarla elle vermek. Planın örneği simülasyonda tuttu.</li>
+      </ul>
+      <p class="cap">Abdurrahman'ın bu haftaki çalışması kendi sekmesinde. Terimlerin açıklaması: <a href="#sozluk">Sözlük</a>.</p>
+    </section>
+
+    <section>
+      <h2>İlerleme</h2>
+      <div class="tracks">
+        <div class="track">
+          <div class="track-head">
+            <h3>Yazılım<small>Deniz</small></h3>
+            <div class="pct">%91<small>20 / 22 hafta iş bitti · Snake oyunu tamamlandı</small></div>
+          </div>
+          <div class="segs" role="img" aria-label="Yazılım: 7 iş bitti, 2 iş sırada">
+            <span class="done" style="flex: 1" title="Komut seti ve ROM üreticileri: bitti"></span>
+            <span class="done" style="flex: 1" title="Assembler: bitti"></span>
+            <span class="done" style="flex: 1" title="Emülatörler ve testler: bitti"></span>
+            <span class="done" style="flex: 1" title="Runtime kütüphanesi: bitti"></span>
+            <span class="done" style="flex: 1" title="Devre test vektörü üretici: bitti"></span>
+            <span class="done" style="flex: 10" title="C derleyicisi: bitti">C derleyicisi</span>
+            <span class="done" style="flex: 5" title="Snake oyunu (C): bitti">Snake</span>
+            <span style="flex: 1" title="Açılış test ROM'u: sırada"></span>
+            <span style="flex: 1" title="Arduino iz ve yükleme yazılımı: sırada"></span>
+          </div>
+          <ul class="parts">
+            <li class="done">Komut seti ve ROM üreticileri <em>bitti</em></li>
+            <li class="done">Assembler <em>bitti</em></li>
+            <li class="done">Emülatörler ve testler <em>bitti</em></li>
+            <li class="done">Çarpma, bölme, yazdırma kütüphanesi <em>bitti</em></li>
+            <li class="done">Devre test vektörü üretici <em>bitti</em></li>
+            <li class="done">C derleyicisi ve kılavuzu <em>bitti</em></li>
+            <li class="done">Snake oyunu (C) <em>bitti</em></li>
+            <li>Açılış testi, Arduino yazılımı <em>gelecek hafta</em></li>
+          </ul>
+        </div>
+
+        <div class="track">
+          <div class="track-head">
+            <h3>Donanım<small>Abdurrahman · M2, M5 ve hata ayıklama: Deniz</small></h3>
+            <div class="pct">%83<small>tasarım ve simülasyon · breadboard yapımı dahil ~%31</small></div>
+          </div>
+          <div class="segs" role="img" aria-label="Donanım: 9 iş bitti, 1 iş sürüyor">
+            <span class="done" style="flex: 1" title="M2 kontrol ünitesi: bitti (Deniz, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M5 bellek: bitti (Deniz, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M1 saat modülü: bitti (Abdurrahman, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M4 ALU ve A, F, IR registerları: bitti (Abdurrahman, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M3 adres registerları: bitti (Abdurrahman, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="İşlemcinin birleştirilmesi: bitti, emülatörle sıfır fark"></span>
+            <span class="done" style="flex: 1" title="Hata ayıklama mantığı (breakpoint, BUSREQ): bitti (Deniz, Digital'de)"></span>
+            <span class="done" style="flex: 2" title="M6 VGA: bitti (Abdurrahman, netlist'te, 19/19 entegre)">M6 VGA</span>
+            <span class="done" style="flex: 1" title="M7 PS/2 klavye: bitti (Abdurrahman, netlist'te)">M7</span>
+            <span class="doing" style="flex: 2" title="KiCad şemaları ve breadboard yerleşimi: şemalar hazır, yerleşim sürüyor">KiCad</span>
+          </div>
+          <ul class="parts" style="grid-template-rows: repeat(5, auto)">
+            <li class="done">M2 kontrol ünitesi (Deniz, Digital'de) <em>bitti</em></li>
+            <li class="done">M5 bellek (Deniz, Digital'de) <em>bitti</em></li>
+            <li class="done">M1 saat modülü (Abdurrahman) <em>bitti</em></li>
+            <li class="done">M4 registerlar (A, IR, F) ve ALU (Abdurrahman) <em>bitti</em></li>
+            <li class="done">M3 adres registerları (Abdurrahman) <em>bitti</em></li>
+            <li class="done">İşlemcinin birleştirilmesi <em>bitti</em></li>
+            <li class="done">Hata ayıklama mantığı (Deniz) <em>bitti</em></li>
+            <li class="done">M6 VGA (Abdurrahman) <em>bitti</em></li>
+            <li class="done">M7 PS/2 klavye (Abdurrahman) <em>bitti</em></li>
+            <li class="doing">KiCad şemaları, yerleşim planı <em>sürüyor</em></li>
+          </ul>
+        </div>
+        <div class="legend"><span class="l-done">bitti</span><span class="l-doing">sürüyor</span><span>sırada</span></div>
+        <p class="cap">Çubuklar işlerin plandaki sürelerine göre bölündü (SISTEM-PLANI bölüm 13–14). Yüzde yalnızca biten işleri sayar. Donanım çubuğu tasarım ve simülasyon işlerinden oluşuyor (12 birimin 10'u bitti: %83). Breadboard'da kurulum (Ocak – Mayıs, 20 birim) dahil edilince 32 birimin 10'u: ~%31. Kurulum henüz başlamadı.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="cols">
+        <div class="col done">
+          <h3>Yaptık</h3>
+          <ul>
+            <li><span>Sistem planı ve TA-8 komut seti<small>bütçe 17.503 TL · 53 komut</small></span></li>
+            <li><span>Simülasyon yazılımı ve kütüphane<small>assembler, 2 emülatör, çarpma ve bölme</small></span></li>
+            <li><span>Bütün işlemci Digital'de, emülatörle sıfır fark<small>K2 · 3 program</small></span></li>
+            <li><span>C derleyicisi<small>Deniz · planın C alt kümesinin tamamı</small></span></li>
+            <li><span>Derleyicinin belgesi, adım gösterici ve kılavuz<small>Deniz · daktilo örneği</small></span></li>
+            <li><span>Snake oyunu C ile, emülatörde<small>Deniz · bu hafta · hamle ~0,53 ms</small></span></li>
+            <li><span>Saat kaynağı seçici, 555 ve MANUAL paneli<small>Deniz · bu hafta · M1 14/14</small></span></li>
+            <li><span>Hata ayıklama donanımı: breakpoint ve BUSREQ<small>Deniz · 63 entegre</small></span></li>
+            <li><span>Ekran ve klavye simülasyonda, Snake bütün sistemde<small>Abdurrahman · M6 + M7 · sıfır fark</small></span></li>
+            <li><span>KiCad şemaları ve malzeme listesi<small>Abdurrahman · 92 entegre, yedekleriyle 131</small></span></li>
+          </ul>
+        </div>
+        <div class="col doing">
+          <h3>Yapıyoruz</h3>
+          <ul>
+            <li><span>Parça siparişi ve giriş testleri<small>entegreler ve pasifler yurt dışından tek paket · breadboard ve kablo yurt içinden</small></span></li>
+            <li><span>Prototip a: saat modülü breadboard'da<small>Abdurrahman · parçalar gelince</small></span></li>
+          </ul>
+        </div>
+        <div class="col todo">
+          <h3>Yapacağız</h3>
+          <ul>
+            <li><span>Açılış testi ROM'u ve Arduino yazılımı<small>Deniz · gelecek hafta</small></span></li>
+            <li><span>Digital'de ekranda yazı<small>Abdurrahman · K3</small></span></li>
+            <li><span>Breadboard'da kurulum<small>Ocak – Haziran 2027</small></span></li>
+            <li><span>C ile yazılmış Snake demosu<small>Mayıs 2027</small></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Kilometre taşları</h2>
+      <ol class="miles">
+        <li><b>9 Kas · 18 Kas'ta geçti</b>Saat modülünün testleri geçiyor</li>
+        <li><b>23 Kas · geçti</b>İşlemci simülasyonda emülatörle sıfır farkla çalışıyor</li>
+        <li class="now"><b>14 Ara · sıradaki</b>Simülasyonda ekrana yazı</li>
+        <li><b>3 Oca</b>Tasarım donduruldu, yapıma hazır</li>
+        <li><b>Nisan 2027</b>Breadboard'da işlemci program çalıştırıyor</li>
+        <li><b>Mayıs 2027</b>Snake demosu çalışıyor</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Gelecek hafta (15–21 Aralık)</h2>
+      <ol class="next">
+        <li><span><b>Deniz:</b> açılış testi ROM'u (makine açılınca kendini dener) ve Arduino iz/yükleme yazılımı.</span></li>
+        <li><span><b>Malzeme:</b> gelen parçaların giriş testleri.</span></li>
+        <li><span><b>Abdurrahman:</b> kendi sekmesinde.</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="panel" id="deniz" role="tabpanel" aria-labelledby="t-deniz">
+    <section class="person">
+      <span class="eyebrow">Yazılım ve kontrol</span>
+      <h2>Deniz</h2>
+      <p>Bu haftanın konuları: C ile yazılmış Snake oyunu (derleyicinin gerçek sınavı) ve M1'in kalan parçaları, yani MANUAL paneli ve saat kaynağı seçici. Notlar: <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/Taha/hafta7/README.md">Taha/hafta7</a>.</p>
+    </section>
+
+    <section>
+      <h2>Özet</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>İş</th><th>Sonuç</th></tr></thead>
+          <tbody>
+            <tr><td>Snake</td><td style="white-space: normal">C ile yazıldı, <code>tacc</code> ile derleniyor: ROM 2.477 byte, RAM 2.481 byte</td></tr>
+            <tr><td>Hız</td><td style="white-space: normal">Normal hamle ortalama 532 çevrim (~0,53 ms); planın tahmini ~0,6 ms</td></tr>
+            <tr><td>Ekran zamanlaması</td><td style="white-space: normal">Bütün ekran yazmaları ekranın boş çizildiği pencereye sığıyor (en geç 767 / 1.312 çevrim)</td></tr>
+            <tr><td>Derleyici</td><td style="white-space: normal">Oyun ilk denemede derlendi, doğruluk hatası çıkmadı; 5 kod üretimi iyileştirmesi</td></tr>
+            <tr><td>Oynamak</td><td style="white-space: normal"><code>py play.py examples/snake.c</code>: terminalde, klavyeyle</td></tr>
+            <tr><td>Saat kaynağı seçici</td><td style="white-space: normal">74HC153 + NE555 + 74HC14 devrede; dört kaynağın her birinden emülatörle sıfır fark</td></tr>
+            <tr><td>MANUAL paneli</td><td style="white-space: normal">Planın örneği: panelde <code>DDST=A ALUOP=PASSB FL</code>, veri 80, GO → A = 80, N = 1</td></tr>
+            <tr><td>Entegre sayısı</td><td style="white-space: normal">M1 14/14; bütün sistem 91 (plan 92: gereksiz çıkan ikinci 74HC00 hariç)</td></tr>
+            <tr><td>Testler</td><td style="white-space: normal">18 oyun testi, 7 devre testi; bütün proje 343 test, hepsi geçiyor</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Snake</h2>
+      <div class="screen" role="img" aria-label="Oyundan bir an: üstte TA-8 YILAN OYUNU ve SKOR 0005, çerçeve içinde yılan (O baş, o gövde) ve yem (yıldız).">
+        <pre class="cmd">&gt; py play.py examples/snake.c   (ekranın bir kısmı)</pre>
+<pre>| TA-8 YILAN OYUNU             SKOR 0005 |
+|########################################|
+|#     O                                #|
+|#     o                                #|
+|#     o                                #|
+|#            *                         #|
+|########################################|</pre>
+      </div>
+      <p class="cap"><code>O</code> yılanın başı, <code>o</code> gövdesi, <code>*</code> yem, <code>#</code> duvar.</p>
+      <ul>
+        <li>40×30 karakterlik ekran: üstte başlık ve 4 basamaklı skor, oyun alanının çevresinde duvar.</li>
+        <li>Ok tuşları ya da WASD ile oynanıyor; ters yöne dönüş yok sayılıyor.</li>
+        <li>Yem rastgele bir boş hücreye konuyor. Rastgele sayılar 16 bitlik LFSR'dan (kaydırmalı rastgele sayı üreteci) geliyor.</li>
+        <li>Yem yenince yılan uzuyor, skor artıyor; LED'ler skoru gösteriyor.</li>
+        <li>Her 5 yemde oyun hızlanıyor; başta 8 karede bir hamle.</li>
+        <li>Duvara ya da kendine çarpınca "OYUN BITTI"; Boşluk ya da Enter ile yeniden başlıyor. Uzunluk 256'ya ulaşınca "KAZANDIN".</li>
+      </ul>
+      <h3>Programın yapısı</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Parça</th><th>Ne yapar</th></tr></thead>
+          <tbody>
+            <tr><td>Oyun alanının kopyası</td><td style="white-space: normal"><code>board[30 × 64]</code> RAM'de: ekran belleği okunamadığı için (yalnız yazılır) çarpışma buradan bakılıyor. Konum = satır × 64 + sütun: 64 ile çarpma kaydırmaya dönüşüyor</td></tr>
+            <tr><td>Yılanın gövdesi</td><td style="white-space: normal">Halka tampon (<code>body[256]</code>): baş bir uca eklenir, kuyruk öbür uçtan silinir; yılan ne kadar uzun olursa olsun hamle sabit süre</td></tr>
+            <tr><td>Ana döngü</td><td style="white-space: normal">Klavyeyi okur (<code>KSTAT</code>, ok tuşlarının <code>E0</code> öneki, bırakma <code>F0</code>), ekran penceresinin açılışlarını sayar (kare), yeterli kare geçince bir hamle</td></tr>
+            <tr><td>Skor</td><td style="white-space: normal">4 basamak, karakter olarak tutuluyor: artırmak bölme gerektirmiyor (bölme ~1.430 çevrim)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><b>Bellek:</b> RAM'in 1.920 byte'ı oyun alanının kopyası, 512 byte'ı yılanın gövdesi, gerisi değişkenler (SISTEM-PLANI 11.4).</p>
+    </section>
+
+    <section>
+      <h2>Hız ve ekran zamanlaması</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Hamle</th><th class="num">Çevrim</th><th>Süre</th></tr></thead>
+          <tbody>
+            <tr><td>Normal hamle</td><td class="num">ortalama 532</td><td>~0,53 ms (planın tahmini ~0,6 ms)</td></tr>
+            <tr><td>Yem yiyen hamle</td><td class="num">844–1.224</td><td>~0,84–1,22 ms</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Ekrana yalnız ekranın boş çizildiği pencerede yazılabiliyor; pencere 1.312 çevrim sürüyor. Oyunun bütün ekran yazmaları bu pencereye sığıyor: son yazma, pencere açıldıktan en geç 767 çevrim sonra.</p>
+      <h3>Geliştirirken görülen ve çözülen iki sorun</h3>
+      <ul>
+        <li><b>Yem yiyen hamle pencereye zor sığıyordu:</b> pencere kapanmadan yalnız 18 çevrim önce bitiyordu. Çözüm: yeni yemin yeri RAM'de aranıyor, ekrana bir sonraki karede tek yazmayla çiziliyor.</li>
+        <li><b>Rastgele konum seçimi bazen uzun sürüyordu:</b> dolu hücreye düşen denemeler art arda uzun zincirler oluşturuyordu. Konum <code>(lfsr ^ lfsr&gt;&gt;8)</code> ile alınınca en kötü durum 33 denemeden 16'ya indi.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Derleyicinin sınavı</h2>
+      <p>Oyun ilk denemede derlendi; doğruluk hatası çıkmadı. Oyunun sık çalışan kodları için derleyicide 5 kod üretimi iyileştirmesi yapıldı. İki örnek:</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>C kodu</th><th class="num">Önce</th><th class="num">Sonra</th></tr></thead>
+          <tbody>
+            <tr><td><code>if (s &amp; KRDY)</code></td><td class="num">27</td><td class="num">9</td></tr>
+            <tr><td><code>tablo[i]</code> okuma</td><td class="num">76</td><td class="num">46</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap">Çevrim sayıları. Bilinen eksikler: <code>#elif</code> ve parametre alan <code>#define</code> yok; oyun için gerekmedi.</p>
+    </section>
+
+    <section>
+      <h2>Terminalde oynamak</h2>
+      <p><code>play.py</code> programı derleyip emülatörde gerçek zamanlı çalıştırıyor ve ekranı terminalde gösteriyor; basılan tuşu klavyenin göndereceği koda çevirip emülatöre veriyor.</p>
+      <div class="screen">
+        <pre class="cmd">&gt; py play.py examples/snake.c          oyna (Esc çıkış)</pre>
+        <pre class="cmd">&gt; py play.py examples/snake.c --demo   hazır tuş senaryosu (~38 sn)</pre>
+      </div>
+      <p><b>Gerçek donanımda henüz değil:</b> oyun emülatörde çalışıyor. Abdurrahman'ın 5. haftada gösterdiği gibi işlemci + ekran + klavye çip seviyesinde de emülatörle sıfır fark veriyor; gerçek monitör ve klavyeyle deneme breadboard kurulunca.</p>
+    </section>
+
+    <section>
+      <h2>M1'in kalan parçaları: saat kaynağı seçici ve MANUAL paneli</h2>
+      <p>İşlemcinin saat modülünde (M1) planın üç entegresi simülasyonda yoktu: saat test düzeneğinden geliyordu. Bu hafta eklendi; böylece M1 planın 14 entegresinin hepsiyle kurulu.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Entegre</th><th>Görev</th></tr></thead>
+          <tbody>
+            <tr><td>74HC153</td><td style="white-space: normal">Saat kaynağı seçici: 4 MHz osilatör (normal, CPU 1 MHz), 6/8 MHz soketi (deneme), 555 (yavaş, gözle izlemek için), Arduino (iz kaydı). İki anahtarla seçiliyor; yavaş kaynaklarda ekran zamanlaması da yavaş kipe geçiyor (SLOW)</td></tr>
+            <tr><td>NE555</td><td style="white-space: normal">Yavaş saat: potansiyometreyle ayarlanır. 100 nF ile CPU 1,8 Hz – 1,2 kHz, 1 µF ile 0,18 – 120 Hz</td></tr>
+            <tr><td>74HC14</td><td style="white-space: normal">Schmitt tetikli tersleyici: açılış/RESET devresi, GO butonu ve 555 çıkışı keskin kenarlı sayısal sinyale çevriliyor</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><b>MANUAL paneli:</b> mikrokod takılmadan her modülü elle denemek için. MANUAL anahtarı mikrokod ROM'larının çıkışını kapatıyor; 24 kontrol hattı ve veri yolunun 8 hattı DIP anahtarlarla elle veriliyor (dirençlerle: 47k/4.7k ve 2.2k). GO bir çevrim çalıştırıyor.</p>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Deneme</th><th>Sonuç</th></tr></thead>
+          <tbody>
+            <tr><td>Dört saat kaynağı</td><td style="white-space: normal"><code>merhaba</code> her birinden emülatörle sıfır fark; simülatörün uyarıları saat taklidiyle birebir aynı. 555 ile CPU ~1,2 kHz</td></tr>
+            <tr><td>Reset ve GO</td><td style="white-space: normal">74HC14'ün önündeki RC düğümlerinden; HALT/GO programı sıfır fark</td></tr>
+            <tr><td>Panelin plan örneği</td><td style="white-space: normal">Panelde <code>DDST=A ALUOP=PASSB FL</code>, veri 80, GO → A = 80, N = 1</td></tr>
+            <tr><td>Panel takılı, MANUAL kapalı</td><td style="white-space: normal">Program sıfır farkla çalışıyor</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="finding">
+        <h3>Bulgu: panelin veri yolu anahtarları normal çalışmada açık olmalı</h3>
+        <p>MANUAL kapalıyken bir veri yolu anahtarı kapalı unutulursa, yolu kimsenin sürmediği çevrimlerde yol 00 yerine anahtarın değerini taşıyor. O çevrimlerde yolu okuyan yok, program etkilenmiyor; ama Arduino'nun iz kaydı emülatörden farklı görünür ve hata aranırken yanıltır. Kural: normal çalışmada panelin bütün anahtarları açık. Saat kaynağı da yalnız makine dururken ve reset basılıyken değiştirilmeli.</p>
+      </div>
+      <p class="cap">KiCad şemalarının M1 sayfası 14 entegreyle yeniden üretildi; kablolama tablosu güncellendi.</p>
+    </section>
+
+    <section>
+      <h2>Testler</h2>
+      <ul>
+        <li><b>Oyun</b> (<code>test_snake.py</code>, 18 test): her hamleden sonra ekranın tamamı, yılanın konumu, uzunluğu, skor ve LED'ler, oyundan bağımsız yazılmış bir Python modeliyle karşılaştırılıyor. Senaryolar: düz gitme, dört yöne dönüş, ters yön reddi, yem ve uzama, hızlanma, skor geçişleri (9→10, 99→100, 9999→0000), duvara ve kendine çarpma, yeniden başlama, kazanma.</li>
+        <li><b>Saat seçici ve panel</b> (<code>test_hw_cpu.py</code>, 7 test): dört kaynak, 555'in frekansı, reset ve GO, entegre sayımı, panelin plan örneği, panel kapalıyken program, kapalı unutulan anahtar.</li>
+        <li><b>Toplam:</b> bütün projede 343 test, hepsi geçiyor.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Gelecek hafta</h2>
+      <ol class="next">
+        <li><span>Açılış testi ROM'u: makine açılınca kendi parçalarını deneyen program.</span></li>
+        <li><span>Arduino iz ve yükleme yazılımı.</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="panel" id="abdurrahman" role="tabpanel" aria-labelledby="t-abdurrahman">
+    <section class="person">
+      <span class="eyebrow">Donanım ve testler</span>
+      <h2>Abdurrahman</h2>
+      <p>Bu haftanın notu Abdurrahman tarafından eklenecek: <a href="https://github.com/AbdulrahmanZaidan/Tasarim/tree/main/Abdurrahman">Abdurrahman/</a>.</p>
+    </section>
+
+    <section>
+      <h2>Plan (5. hafta raporundan)</h2>
+      <ol class="next">
+        <li><span>Digital'de ekranda yazı (K3).</span></li>
+        <li><span>PS/2 zaman aşımı kararı.</span></li>
+        <li><span>Parçalar gelince prototip c: gerçek monitörde DCLK ölçümü.</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="panel" id="sozluk" role="tabpanel" aria-labelledby="t-sozluk">
+    <section class="person">
+      <span class="eyebrow">Terimler</span>
+      <h2>Sözlük</h2>
+      <p>Bu haftanın terimleri ve raporu okumak için gereken önceki terimler. Derleyiciyle ilgili terimler: <a href="hafta6.html#sozluk">6. hafta sözlüğü</a>; daha eskileri: <a href="hafta5.html#sozluk">5. hafta sözlüğü</a>.</p>
+    </section>
+
+    <section>
+      <h2>Bu haftanın terimleri</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Terim</th><th>Ne demek</th><th>Bizde</th></tr></thead>
+          <tbody>
+            <tr><td>Kare</td><td style="white-space: normal">Ekranın baştan sona bir kez çizilmesi. Saniyede ~60 kare.</td><td style="white-space: normal">Oyunun hızı kare sayarak ayarlanıyor: başta 8 karede bir hamle</td></tr>
+            <tr><td>Ekran penceresi</td><td style="white-space: normal">Her karenin sonunda ekranın boş çizildiği kısa aralık; işlemci ekran belleğine yalnız bu aralıkta yazabiliyor.</td><td style="white-space: normal">1.312 çevrim; oyun en geç 767'de bitiriyor</td></tr>
+            <tr><td>Gölge (kopya) bellek</td><td style="white-space: normal">Okunamayan bir belleğin (ekran) içeriğinin RAM'de tutulan kopyası.</td><td style="white-space: normal">Oyun alanı, 1.920 byte</td></tr>
+            <tr><td>Halka tampon</td><td style="white-space: normal">Sonu başına bağlıymış gibi kullanılan dizi: bir uçtan eklenir, öbür uçtan silinir, hiçbir şey kaydırılmaz.</td><td style="white-space: normal">Yılanın gövdesi, 256 hücre</td></tr>
+            <tr><td>LFSR</td><td style="white-space: normal">Kaydırmalı rastgele sayı üreteci: bitleri kaydırıp birkaç bitini XOR'layarak her adımda yeni bir sayı üretir. Gerçekten rastgele değil, ama oyunda öyle görünür.</td><td style="white-space: normal">16 bit; yemin yeri</td></tr>
+            <tr><td>Scan code, E0, F0</td><td style="white-space: normal">Klavyenin tuş kodu (harf değil). Ok tuşlarının önünde E0 gelir; tuş bırakılınca F0 ve kodu gelir.</td><td style="white-space: normal">Yukarı ok: E0 75</td></tr>
+            <tr><td>Saat kaynağı seçici</td><td style="white-space: normal">Makinenin saatini dört kaynaktan birinden alan devre.</td><td style="white-space: normal">74HC153: osilatör, 6/8 MHz, 555, Arduino</td></tr>
+            <tr><td>555</td><td style="white-space: normal">Bir direnç ve kondansatörle kare dalga üreten zamanlayıcı entegre. Yavaş saat için.</td><td style="white-space: normal">CPU saati 0,18 Hz'e kadar: her adımı gözle izlemek için</td></tr>
+            <tr><td>Schmitt tetikleyici</td><td style="white-space: normal">Yavaş değişen ya da gürültülü sinyali (buton, RC) temiz 0/1'e çeviren giriş.</td><td style="white-space: normal">74HC14</td></tr>
+            <tr><td>MANUAL paneli</td><td style="white-space: normal">Mikrokod yerine kontrol hatlarını anahtarlarla elle vermek: bir modülü tek başına denemek için.</td><td style="white-space: normal">24 + 8 DIP anahtar</td></tr>
+            <tr><td>DIP anahtar</td><td style="white-space: normal">Breadboard'a takılan, sıra halinde küçük açma-kapama anahtarları.</td><td style="white-space: normal">8'li paketler</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Önceki haftalardan, bu raporda geçenler</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Terim</th><th>Ne demek</th><th>Bizde</th></tr></thead>
+          <tbody>
+            <tr><td>Derleyici (<code>tacc</code>)</td><td style="white-space: normal">C ile yazılan programı işlemcinin komutlarına çeviren program.</td><td style="white-space: normal">Python ile, bizim</td></tr>
+            <tr><td>Emülatör</td><td style="white-space: normal">İşlemcinin bilgisayardaki taklidi; program breadboard'dan önce onda denenir.</td><td style="white-space: normal">İki emülatör</td></tr>
+            <tr><td>Çip seviyesi simülatör</td><td style="white-space: normal">Her entegreyi ve kabloyu gecikmeleriyle taklit eden program.</td><td style="white-space: normal">Bütün sistem 91 entegre</td></tr>
+            <tr><td>Sıfır fark</td><td style="white-space: normal">Devrenin, emülatörle her adımda adres, veri ve 24 kontrol hattında aynı olması.</td><td style="white-space: normal">Dört saat kaynağında da</td></tr>
+            <tr><td>Mikrokod, kontrol kelimesi</td><td style="white-space: normal">Her komutun her adımında hangi kontrol hatlarının açık olacağını yazan tablo; bir adımdaki 24 hattın durumu.</td><td style="white-space: normal">3 flash; panel bunun yerine geçebilir</td></tr>
+            <tr><td>Çevrim</td><td style="white-space: normal">İşlemcinin bir adımı.</td><td style="white-space: normal">1 MHz'de 1 µs</td></tr>
+            <tr><td>Ekran belleği (VRAM), WAIT</td><td style="white-space: normal">Ekranda görünen karakterlerin belleği; pencere kapalıyken yazılırsa işlemci bekletilir.</td><td style="white-space: normal">F000–F7FF</td></tr>
+            <tr><td>Bayrak N</td><td style="white-space: normal">Son sonucun negatif olduğunu (en üst biti 1) gösteren bayrak.</td><td style="white-space: normal">Panel örneğinde 80 → N = 1</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Ayrıntılar:</span>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/Taha/hafta7/README.md">7. hafta notları</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/sim/examples/snake.c">snake.c</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/sim/play.py">play.py</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/sim/ta8/hw/cpu.py">Çip seviyesi devre (cpu.py)</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim">GitHub deposu</a>
+  </footer>
+</main>
+<script>
+(function () {
+  var ids = ['genel', 'deniz', 'abdurrahman', 'sozluk'];
+  function show(scroll) {
+    var h = location.hash.slice(1);
+    var cur = ids.indexOf(h) >= 0 ? h : 'genel';
+    ids.forEach(function (id) {
+      document.getElementById(id).hidden = id !== cur;
+      document.getElementById('t-' + id).setAttribute('aria-selected', id === cur ? 'true' : 'false');
+    });
+    if (scroll) document.querySelector('.tabs').scrollIntoView({ block: 'start' });
+  }
+  window.addEventListener('hashchange', function () { show(true); });
+  show(false);
+})();
+</script>
+</body>
+</html>

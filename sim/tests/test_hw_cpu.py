@@ -737,5 +737,109 @@ class TestClockRate(HwCase):
         self.assertTrue(setup, 'kontrol latch\'inde kurulum ihlali bekleniyordu')
 
 
+# ============================================================================
+# M1 saat kaynağı seçici (74HC153, NE555, 74HC14) ve MANUAL paneli (SISTEM-PLANI 3.2, 10)
+# ============================================================================
+class TestClockSource(HwCase):
+    def test_four_sources_zero_diff(self):
+        """Dört kaynağın her birinden MCLK: merhaba.asm emülatörle sıfır fark, ihlal sayısı
+        taklit saatle aynı (yalnız bilinen açılış ve devir-teslim örtüşmeleri)."""
+        prog = program('merhaba')
+        base = run_and_compare(prog.image, 5000)[0].summary()
+        cases = [(0, {}, 125), (1, {'alt_mhz': 6}, 83), (3, {'ard_half': 500}, 500)]
+        for sel, kw, half in cases + ([(2, {}, None)] if SLOW else []):
+            hw, emu, diffs, _ = run_and_compare(prog.image, 5000, clk='netlist', clksel=sel, **kw)
+            self.assertZeroDiff(diffs, f'kaynak I{sel}')
+            self.assertTrue(hw.halted)
+            self.assertEqual(hw.leds(), 0x55)
+            self.assertEqual(hw.summary(), base, f'kaynak I{sel}')
+            self.assertEqual(hw.sim.get('SLOW'), sel >> 1)
+            if half:                                    # MCLK periyodu seçilen kaynağınki
+                per = (hw.sim.now - hw.release_time) / hw.n
+                self.assertAlmostEqual(per, 8 * half, delta=0.02 * 8 * half)
+
+    def test_555_slow_clock(self):
+        """555 (1k, 1k, 100 nF): yüksek 139 µs, düşük 69 µs (~4,8 kHz, CPU ~1,2 kHz); ilk 40
+        çevrim emülatörle aynı; pot en büyükte (1k + 1 MΩ) ve 1 µF'ta CPU ~0,18 Hz."""
+        prog = program('merhaba')
+        hw = HwCpu(prog.image, clk='netlist', clksel=2)
+        t = hw.board.chip('U114')
+        self.assertEqual((t.t_high, t.t_low), (138600, 69300))
+        self.assertAlmostEqual(t.freq, 4810, delta=10)
+        hw.run(40)
+        emu = emu_like(hw, prog.image, 40)
+        self.assertZeroDiff(compare(hw, emu, check_state=False), '555, 40 çevrim')
+        per = (hw.sim.now - hw.release_time) / hw.n     # reset bırakıldıktan sonra çevrim süresi
+        self.assertAlmostEqual(per, 4 * (t.t_high + t.t_low), delta=0.1 * 4 * (t.t_high + t.t_low))
+        slow = cpu.build(clk='netlist', r555=(1_000, 1_001_000, 1e-6)).chip('U114')
+        self.assertAlmostEqual(slow.freq / 4, 0.18, delta=0.01)
+        fast = cpu.build(clk='netlist', r555=(1_000, 1_000, 1e-6)).chip('U114')
+        self.assertAlmostEqual(fast.freq / 4, 120, delta=1)
+
+    def test_reset_and_go_through_schmitt(self):
+        """Reset ve GO 74HC14'ün önündeki RC düğümlerinden: HALT/GO programı aynı sonucu verir."""
+        prog = program('haltgo')
+        hw = HwCpu(prog.image, clk='netlist')
+        hw.sim.run_for(200)
+        self.assertEqual(hw.sim.get('/RESET'), 0)          # açılış: RST_RC düşük → reset
+        self.assertEqual(hw.sim.get('/RESET_s'), 0)
+        hw.run(1000)
+        self.assertTrue(hw.halted)
+        emu = emu_like(hw, prog.image, 1000)
+        for _ in range(2):
+            n = hw.go(max_cycles=200)
+            emu.halted = False
+            e0 = len(emu.trace)
+            emu.run(1000)
+            self.assertEqual(n, len(emu.trace) - e0)
+        self.assertZeroDiff(compare(hw, emu), 'HALT/GO, 74HC14')
+        self.assertEqual(hw.leds(), 0x33)
+
+    def test_counts_m1_complete(self):
+        board = cpu.build(clk='netlist', vga='netlist', kbd='netlist')
+        counts = wiring.chip_counts(board)
+        self.assertEqual(sum(counts['M1'].values()), 14)
+        self.assertEqual([r for r in wiring.count_rows(board) if r[4] or r[5]],
+                         [('AUX', '74HC00', 2, 1, 1, 0)])          # tek eksik: gereksiz 74HC00
+        self.assertEqual(sum(counts['toplam'].values()), 91)        # plan 92
+        self.assertEqual(board.chip('U112').pins['1Y'], 'MCLK')
+        self.assertEqual(board.chip('U113').pins['2Y'], '/RESET')
+
+
+class TestManualPanel(HwCase):
+    WORD = isa.step('PC/-/A/PASSB FL').word()          # plan 10'daki örnek
+
+    def test_plan_example(self):
+        """MANUAL = 1, panelde DDST=A ALUOP=PASSB FL, veri yolu anahtarları 80, GO → A = 80, N = 1."""
+        for clk in ('taklit', 'netlist'):
+            hw = HwCpu(b'', panel={'word': self.WORD, 'db': 0x80}, stepmode=1, micro=1, clk=clk)
+            hw.set('MANUAL', 1)
+            hw.power_on()
+            hw.sim.run_for(20 * hw.cycle_ns)
+            self.assertEqual(hw.n, 0, clk)               # adımlamada GO bekler
+            self.assertEqual(hw.go(), 1, clk)
+            s = hw.state()
+            self.assertEqual((s['a'], s['n'], s['z'], s['pc']), (0x80, 1, 0, 0), clk)
+            self.assertEqual(hw.trace[-1][3], self.WORD, clk)   # latch'te panelin kelimesi
+            hw.go()
+            self.assertEqual(hw.n, 2)
+
+    def test_panel_off_program_runs(self):
+        """Panel takılı, MANUAL = 0, anahtarlar 0: uROM sürer, program sıfır farkla çalışır."""
+        prog = program('merhaba')
+        _, _, diffs, _ = run_and_compare(prog.image, 5000, panel={'word': self.WORD, 'db': 0})
+        self.assertZeroDiff(diffs, 'MANUAL = 0')
+
+    def test_db_switch_left_closed(self):
+        """MANUAL = 0 iken DB anahtarı kapalı unutulursa yalnız kimsenin sürmediği çevrimlerde
+        DB değişir (00 yerine 80); program etkilenmez. Normal çalışmada anahtarlar açık olmalı."""
+        prog = program('merhaba')
+        hw, emu, diffs, _ = run_and_compare(prog.image, 5000, panel={'word': 0, 'db': 0x80})
+        self.assertTrue(diffs)
+        self.assertTrue(all('DB beklenen 00, gelen 80' in d for d in diffs), diffs)
+        self.assertEqual(hw.leds(), 0x55)
+        self.assertEqual(hw.vram(), bytes(emu.bus.vram))
+
+
 if __name__ == '__main__':
     unittest.main()

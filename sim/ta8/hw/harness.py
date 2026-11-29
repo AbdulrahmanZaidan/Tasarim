@@ -60,13 +60,39 @@ class HwCpu:
     def __init__(self, program=b'', *, corner='typ', mclk_mhz=4, mclk_half=None,
                  power_up='zero', seed=1, checks=True, stepmode=0, micro=0, vwr=1, dip=0,
                  keys=(), urom=None, alu_tables=None, rom_speed=90, bank=0, wait_fix=True,
-                 vga='taklit', kbd='taklit'):
+                 vga='taklit', kbd='taklit', clk='taklit', clksel=0, r555=None, alt_mhz=None,
+                 ard_half=None, panel=None):
         self.half = mclk_half or MCLK_HALF[mclk_mhz]
-        self.cycle_ns = 8 * self.half
+        osc_half = self.half
+        alt_half = MCLK_HALF[alt_mhz] if alt_mhz else None
         self.sim = sim = Sim(corner=corner, checks=checks, power_up=power_up, seed=seed)
         self.board = cpu.build(sim, program=program, urom=urom, alu_tables=alu_tables,
-                               rom_speed=rom_speed, bank=bank, mclk_half=self.half,
-                               wait_fix=wait_fix, vga=vga, kbd=kbd)
+                               rom_speed=rom_speed, bank=bank, mclk_half=osc_half,
+                               wait_fix=wait_fix, vga=vga, kbd=kbd, clk=clk, alt_half=alt_half,
+                               r555=r555, panel=panel)
+        self.clk = clk
+        self.clksel = clksel
+        if clk == 'netlist':
+            # Saat kaynağı anahtarları (3.2): S0 = CLKSEL0, S1 = SLOW. Döngülerin süresi seçilen
+            # kaynağın periyoduna göre (I2: 555'in yüksek + düşük süresi, I3: Arduino pini).
+            sim.set('CLKSEL0', clksel & 1)
+            sim.set('SLOW', clksel >> 1)
+            if clksel == 1:
+                if not alt_half:
+                    raise ValueError('clksel=1: 6/8 MHz soketi boş (alt_mhz verin)')
+                self.half = alt_half
+            elif clksel == 2:
+                t = self.board.chip('U114')
+                self.half = (t.t_high + t.t_low + 1) // 2
+            elif clksel == 3:
+                self.half = ard_half or self.half
+        elif clksel:
+            raise ValueError("clksel yalnız clk='netlist' kipinde")
+        self.cycle_ns = 8 * self.half
+        # Reset ve GO: taklitte temiz sayısal giriş, netlist'te 74HC14'ün önündeki RC düğümleri
+        # (ikisi de düşük = basılı; GO_RC GO_BTN'nin tersi).
+        self._rst = 'RST_RC' if clk == 'netlist' else '/RESET'
+        self._go = ('GO_RC', 0, 1) if clk == 'netlist' else ('GO_BTN', 1, 0)
         self.vga = vga
         self.kbd_mode = kbd
         self.keys = tuple(keys)
@@ -80,7 +106,7 @@ class HwCpu:
         if vga == 'taklit':
             sim.set('VWR_s', vwr)
         sim.set_bus('DIP', 6, dip)
-        sim.set('/RESET', 0)                  # açılış: reset basılı
+        sim.set(self._rst, 0)                 # açılış: reset basılı
         self.kbd = Bus()                      # yalnız klavye durum makinesi olarak (taklit)
         self.ps2 = None
         if kbd == 'netlist':
@@ -124,10 +150,10 @@ class HwCpu:
         sim.watch('/VRAM_WE', self._on_vwe)
         sim.watch('Q2_D', self._on_q2d)
         sim.watch('/WAIT', self._on_wait)
-        sim.add_clock('MCLK', self.half)
         for net, half in self.board.clocks.items():
-            if net != 'MCLK':
-                sim.add_clock(net, half)            # OSC25 (vga='netlist')
+            sim.add_clock(net, half)                # MCLK ya da OSC4 (+OSC_ALT), OSC25 (M6)
+        if clk == 'netlist' and clksel == 3:
+            sim.add_clock('ARD_CLK', self.half)     # Arduino iz modu: MCLK'yı Arduino verir
 
     # ------------------------------------------------------------------ olaylar
     def _rising(self, key, v):
@@ -282,14 +308,14 @@ class HwCpu:
             self.ram_initial = bytes(mem['RAM'].data)
             self.vram_initial = bytes(mem['VRAM'].data)
             self.release_time = self.sim.now
-        self.sim.set('/RESET', 1)
+        self.sim.set(self._rst, 1)
         self.reset_marks.append(len(self.trace))
         self.halted = False
 
     def reset(self, hold_mclk=4):
         """Çalışırken reset butonu: bas, hold_mclk MCLK tut, bırak."""
         self.power_on()
-        self.sim.set('/RESET', 0)
+        self.sim.set(self._rst, 0)
         self.sim.run_for(hold_mclk * 2 * self.half)
         self.release_reset()
 
@@ -320,9 +346,10 @@ class HwCpu:
         n0 = self.n
         self.halted = False
         self.parked = 0
-        self.sim.set('GO_BTN', 1)
+        net, on, off = self._go
+        self.sim.set(net, on)
         self.sim.run_for(press_mclk * 2 * self.half)
-        self.sim.set('GO_BTN', 0)
+        self.sim.set(net, off)
         for _ in range(max_cycles + 4):
             if self.n > n0 and self.parked >= 2:
                 break

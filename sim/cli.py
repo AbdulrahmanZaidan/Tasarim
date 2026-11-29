@@ -5,6 +5,7 @@
     py cli.py run program.asm [...]     programı emülatörde çalıştırır, ekranı gösterir
     py cli.py vectors alu|urom|decode|cs|trace [...]  devre testi vektörleri yazar
     py cli.py hw run program.asm [--cycles N] [--corner typ|max] [--seed S] [--mclk 4|6|8]
+                                [--clksel 0-3]  (M1 saat seçicisi ve 555 devrede)
                                         çip seviyesindeki devrede çalıştırır, MicroEmu ile
                                         karşılaştırır, zamanlama özetini yazar
     py cli.py hw wiring [-o DOSYA]      pin pin kablolama tablosu (Markdown)
@@ -154,7 +155,8 @@ def cmd_hw(args):
     if hasattr(sys.stdout, 'reconfigure'):
         sys.stdout.reconfigure(errors='replace')        # Windows konsolunda → gibi işaretler
     if args.hw_cmd == 'wiring':
-        text = wiring.wiring_table(build(wait_fix=not args.plan_wait, vga=args.vga, kbd=args.vga))
+        text = wiring.wiring_table(build(wait_fix=not args.plan_wait, vga=args.vga, kbd=args.vga,
+                                         clk=args.vga))
         if args.output:
             Path(args.output).write_text(text, encoding='utf-8')
             print(f'{args.output}: {len(text.splitlines())} satır')
@@ -166,7 +168,9 @@ def cmd_hw(args):
     hw = harness.HwCpu(prog.image, corner=args.corner, mclk_mhz=args.mclk,
                        power_up='random' if args.seed is not None else 'zero',
                        seed=args.seed or 1, keys=keys, dip=args.dip, wait_fix=not args.plan_wait,
-                       vwr=0 if args.wait else 1)
+                       vwr=0 if args.wait else 1, clk='netlist' if args.clksel is not None else 'taklit',
+                       clksel=args.clksel or 0, alt_mhz=6 if args.clksel == 1 else None,
+                       ard_half=500 if args.clksel == 3 else None)
     if args.wait:                                   # pencere 17 µs kapalı / 3 µs açık
         p = 2 * hw.half
         for k in range(args.cycles // 20 + 2):
@@ -179,9 +183,13 @@ def cmd_hw(args):
     emu = harness.emu_like(hw, prog.image, hw.n if not hw.halted else args.cycles, keys)
     diffs = harness.compare(hw, emu)
     mhz = 1000 / (8 * hw.half)
-    print(f'TA-8 çip seviyesi: {args.source} | köşe {args.corner} | MCLK {4 * mhz:.2f} MHz '
-          f'(CPU {mhz:.2f} MHz) | açılış {"rastgele, tohum %d" % args.seed if args.seed is not None else "sıfır"}'
-          + (' | WAIT: planın yazdığı hâli' if args.plan_wait else ''))
+
+    def hz(f_mhz):
+        return f'{f_mhz:.2f} MHz' if f_mhz >= 0.1 else f'{f_mhz * 1000:.2f} kHz'
+    print(f'TA-8 çip seviyesi: {args.source} | köşe {args.corner} | MCLK {hz(4 * mhz)} '
+          f'(CPU {hz(mhz)}) | açılış {"rastgele, tohum %d" % args.seed if args.seed is not None else "sıfır"}'
+          + (' | WAIT: planın yazdığı hâli' if args.plan_wait else '')
+          + (f' | saat kaynağı I{args.clksel} (74HC153)' if args.clksel is not None else ''))
     print(f'{"durdu (HALT)" if hw.halted else "çevrim sınırı doldu"} · {hw.n} çevrim · '
           f'{len(hw.board.chips)} çip · simülasyon {dt:.1f} s ({hw.n / max(dt, 1e-9):.0f} çevrim/s)')
     if diffs:
@@ -229,7 +237,8 @@ def cmd_hw_kicad(args):
     """KiCad şemaları (sim/kicad): netlist'teki modüller (M6 dahil, vga='netlist')."""
     from ta8.hw import kicad
     from ta8.hw.cpu import build
-    proj, files = kicad.write_project(build(vga='taklit' if args.no_m6 else 'netlist', kbd='netlist'),
+    proj, files = kicad.write_project(build(vga='taklit' if args.no_m6 else 'netlist', kbd='netlist',
+                                            clk='netlist'),
                                       args.output)
     for s in proj.sheets:
         print(f'{s.file:16} {len(s.chips):3} entegre  {s.page}  {kicad.TITLES.get(s.module, s.module)}')
@@ -323,6 +332,9 @@ def main(argv=None):
                     help='VRAM penceresini 17 µs kapalı / 3 µs açık sür (WAIT yolunu ölçer)')
     hr.add_argument('--plan-wait', action='store_true',
                     help='WAIT kapısını planın yazdığı gibi kur (düzeltmesiz)')
+    hr.add_argument('--clksel', type=int, choices=[0, 1, 2, 3],
+                    help='M1 saat seçicisi devrede (74HC153, NE555, 74HC14): 0 4 MHz osilatör, '
+                         '1 6 MHz soketi, 2 NE555 (~4,8 kHz), 3 Arduino pini (1 MHz)')
     hr.set_defaults(func=cmd_hw)
     hw_ = hsub.add_parser('wiring', help='kablolama tablosu (Markdown)')
     hw_.add_argument('-o', '--output', help='çıktı dosyası (verilmezse ekrana)')

@@ -48,6 +48,7 @@ py cli.py vectors trace examples/merhaba.asm    bütün işlemci: çevrim çevri
         (hepsinde --format csv ve -o DOSYA kullanılabilir)
 py cli.py hw run examples/komut_testi.asm       çip seviyesindeki devreyi çalıştır, emülatörle karşılaştır
 py cli.py hw run examples/merhaba.asm --corner max    en kötü gecikmelerle; zamanlama özetini de yazar
+py cli.py hw run examples/merhaba.asm --clksel 2       M1 saat seçicisi devrede; 0 osilatör, 1 6 MHz, 2 NE555, 3 Arduino
 py cli.py hw wiring -o tablo.md                 bağlantı tablosu: her entegrenin her bacağı
 py cli.py hw digital                            digital/ altındaki .dig dosyalarını yeniden üret
 py cli.py hw digital --program examples/komut_testi.asm --run 800   Digital'de koştur, emülatörle karşılaştır
@@ -120,6 +121,8 @@ Windows konsolunda Türkçe harfler bozuk görünürse önce `set PYTHONIOENCODI
   - HALT/GO, mikroadım ve komut adımlama, VRAM beklemesi (WAIT) doğru.
   - Donanım breakpoint'i: komut getirmede ve RAM okuma/yazmada, adrese her erişimden sonra duruyor; GO ile devam edince emülatörle sıfır fark. Kapalıyken durmuyor, reset temizliyor.
   - BUSREQ: dört farklı fazda istek, BUSACK en çok 7 MCLK'de; bu sırada AB ve DB'yi hiçbir çip sürmüyor; Arduino ROM okuyor, RAM'e yazıp okuyor; bırakınca program sıfır farkla devam ediyor. Yükleme modu baştan sona: program RAM'e yazılıyor, SW0 = 1 ile reset sonrası 8000'den çalışıyor.
+  - Saat kaynağı seçici (M1, `clk='netlist'`: 74HC153, NE555, 74HC14): dört kaynağın (4 MHz osilatör, 6 MHz soketi, 555, Arduino pini) her birinden sıfır fark; reset ve GO 74HC14'ün önündeki RC düğümlerinden. M1 14/14, bütün sistem 91 entegre (plan 92; gereksiz çıkan 74HC00 hariç).
+  - MANUAL paneli (`panel=`): plan 10'daki örnek (`DDST=A ALUOP=PASSB FL`, veri 80, GO → A = 80, N = 1); panel takılıyken MANUAL = 0 program sıfır farkla çalışıyor.
   - Bus çakışması, boş giriş, kurulum/tutma ihlali yok (bilinen kısa devir-teslim örtüşmeleri ayrı sayılıyor).
   - Entegre sayısı modül modül plandaki listeyi aşmıyor.
 - **Digital (`tests/test_hw_digital.py`; Digital kurulu değilse atlanır):**

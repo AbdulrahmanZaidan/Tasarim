@@ -2,6 +2,12 @@
 
 Abdurrahman, bu belge projenin şu anki halini baştan sona anlatıyor: ne bitti, ne kaldı, kim ne yapacak, siparişler, araçlar nasıl kullanılır. Birlikte okuyup iş bölümüne karar verelim.
 
+> **29 Kasım güncellemesi (Taha):**
+> - M1'in kalan 3 entegresi netlist'te: 74HC153 saat seçici, NE555, 74HC14 (`build(clk='netlist')`); MANUAL paneli (`build(panel=...)`). Dört saat kaynağında sıfır fark. M1 14/14, bütün sistem 91 entegre. Ayrıntı: [Toplanti/2026-11-29-acik-isler.md](../Toplanti/2026-11-29-acik-isler.md).
+> - `sim/kicad` yeniden üretildi (M1 sayfası 14 entegre). **Senin PDF'in (`Abdurrahman/hafta5.1/TA8_semalar.pdf`) eski kaldı**; KiCad'den yeniden dışa aktarman gerekiyor. Bağlantı tablosu (`TA8-baglanti-tablosu.md`) güncel.
+> - Malzeme soruları 15–22 için önerilerim soru dosyasında; karar ve BOM güncellemesi senin.
+> - C derleyicisinin anlatımı ve TA-8 için C kılavuzu: [sim/tacc/README.md](../sim/tacc/README.md); aşamaları gösteren `--asamalar` seçeneği.
+
 ---
 
 ## 1. Tek cümle

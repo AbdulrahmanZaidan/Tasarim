@@ -67,6 +67,8 @@ def _plans(board):
         plans['M6'], nb['M6'] = M6_PLAN, M6_NOT_BUILT
     if 'M7' in mods:
         plans['M7'], nb['M7'] = M7_PLAN, []
+    if any(c.KIND == '74HC153' and c.module == 'M1' for c in board.chips):
+        nb['M1'] = []                           # build(clk='netlist'): M1 14/14
     return plans, nb
 
 

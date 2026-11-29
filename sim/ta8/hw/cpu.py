@@ -17,6 +17,8 @@ dışa aktarıcı her modülü ayrı bir .dig yapabilsin diye):
     board = build(sim, program=prog.image)   # hepsini birleştirir, sim'e ekler
     board = build(sim, vga='netlist')        # + M6, VWR_s M1'de senkronlanır
     board = build(sim, kbd='netlist')        # + M7, KRDY ve 540 gerçek; klavye KCLK/KDATA'dan
+    board = build(sim, clk='netlist')        # + M1'in 74HC153 saat seçicisi, NE555, 74HC14
+    board = build(sim, panel={'word': w, 'db': d})   # + MANUAL paneli (anahtarlar, dirençler)
 
 vga='taklit' (varsayılan): M6 yok, VWR_s test tezgâhından (hızlı; sıfır fark testleri).
 vga='netlist': M6'nın tamamı (U701–U719, 25 MHz OSC25) devrede: zamanlama, VRAM adres
@@ -37,9 +39,16 @@ da yazılırsa o çevrimin commit'inden sonra C'de durur; /BP_EN anahtarı) ve
 BUSREQ/BUSACK (Arduino /BUSREQ'i indirir; makine C'de durur, BUSACK = 1 iken AB ve
 DB sürücüleri kapalıdır, Arduino /ARD_RD ve /ARD_WR ile belleğe erişir).
 
-Kapsam dışı (kodda `# kapsam dışı` ile işaretli): NE555, kaynak seçici 74HC153,
-RC/74HC14 kısımları (MCLK ve butonlar test tezgâhından temiz sayısal giriş), VWR
-senkronlayıcısı yalnız vga='taklit' kipinde (VWR_s test tezgâhından), MANUAL paneli (uROM /OE = 0).
+clk='netlist' (29 Kasım): MCLK, 74HC153'ün çıkışı (I0 4 MHz OSC4, I1 6/8 MHz soketi OSC_ALT,
+I2 NE555 → 74HC14 → CLK555, I3 Arduino ARD_CLK; S0 = CLKSEL0, S1 = SLOW). /RESET ve GO_BTN
+74HC14'ten (RC düğümleri RST_RC, GO_RC test tezgâhında). M1 14/14 entegre.
+panel={...}: MANUAL anahtarı (giriş) uROM /OE'yi kapatır; 24 kontrol hattının 47k/4.7k
+dirençleri ve DB'nin 2.2k anahtarları pull değeri olarak (açılışta kurulur).
+
+Varsayılan kipte kapsam dışı (kodda `# kapsam dışı` ile işaretli): NE555, kaynak seçici
+74HC153, RC/74HC14 kısımları (MCLK ve butonlar test tezgâhından temiz sayısal giriş), VWR
+senkronlayıcısı yalnız vga='taklit' kipinde (VWR_s test tezgâhından), MANUAL paneli (uROM
+/OE = 0). Varsayılan kip hızlıdır ve Digital dışa aktarımı onu kullanır (555 analog).
 Bunların netleri `Board.ties` (pasif değer) ya da `Board.pulls` (gerçekte de var
 olan pull-up'lar) ile sabitlenir.
 
@@ -52,8 +61,8 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 
 from .. import alu, isa, microcode, vga as vga_tables
-from .discrete import D1N4148, Q2N7000, RCTimeout
-from .chips import (CY62256, HC00, HC02, HC04, HC08, HC14, HC20, HC32, HC74, HC138, HC139, HC161,
+from .discrete import NE555, D1N4148, Q2N7000, RCTimeout
+from .chips import (CY62256, HC00, HC02, HC04, HC08, HC14, HC20, HC32, HC74, HC138, HC139, HC153, HC161,
                     HC157, HC163, HC164, HC166, HC175, HC191, HC245, HC273, HC377, HC540, HC688,
                     SST39SF010)
 
@@ -231,8 +240,12 @@ def _unused_gates(units, kind='2'):
 # ----------------------------------------------------------------------------
 # M1: saat, reset, durdurma, WAIT (SISTEM-PLANI 3)
 # ----------------------------------------------------------------------------
-def m1_clock(mclk_half=125, wait_fix=True, vga=False):
-    """wait_fix=False: planın yazıldığı hâli (138 G1 = VCC, Q2' = NAND(/Q1, OR(/WAIT, /Q2)));
+def m1_clock(mclk_half=125, wait_fix=True, vga=False, clk=False, alt_half=None, r555=None):
+    """clk=True: saat kaynağı seçici (74HC153), NE555 yavaş saati ve 74HC14 (RC reset, GO
+    butonu, 555 çıkışı) devrede; MCLK 153'ün çıkışı, test tezgâhı OSC4'ü (4 MHz) sürer.
+    clk=False (varsayılan): MCLK, /RESET ve GO_BTN test tezgâhından temiz sayısal giriş.
+    r555 = (R1, R2, C): 555'in elemanları (varsayılan 1k, 1k, 100 nF: ~4,8 kHz).
+    wait_fix=False: planın yazıldığı hâli (138 G1 = VCC, Q2' = NAND(/Q1, OR(/WAIT, /Q2)));
     max köşede 1 MHz'de WAIT kaçırır (PLAN_FIXES[0]). Varsayılan: düzeltilmiş hâl."""
     M = 'M1'
     fix = ' PLAN DÜZELTMESİ (PLAN_FIXES[0]).' if wait_fix else ''
@@ -335,19 +348,65 @@ def m1_clock(mclk_half=125, wait_fix=True, vga=False):
                  'FF2, FF3 planda VWR ×2 senkronlayıcısı; vga=\'taklit\' kipinde VWR_s test '
                  'tezgâhından, girişleri GND.')),
     ]
-    b = Board(chips=chips,
-              inputs={'/RESET': 1, 'GO_BTN': 0, 'STEPMODE': 0, 'MICRO': 0},
-              clocks={'MCLK': mclk_half})
-    b.notes.append('M1 kapsam dışı: NE555, 74HC153 (kaynak seçici; MCLK doğrudan test '
-                   'tezgâhından), 74HC14 (RC/debounce)'
-                   + ('.' if vga else ', U111\'in VWR ×2 senkronlayıcısı (VWR_s test tezgâhından).'))
+    if not clk:
+        b = Board(chips=chips,
+                  inputs={'/RESET': 1, 'GO_BTN': 0, 'STEPMODE': 0, 'MICRO': 0},
+                  clocks={'MCLK': mclk_half})
+        b.notes.append('M1 kapsam dışı: NE555, 74HC153 (kaynak seçici; MCLK doğrudan test '
+                       'tezgâhından), 74HC14 (RC/debounce)'
+                       + ('.' if vga else ', U111\'in VWR ×2 senkronlayıcısı (VWR_s test tezgâhından).'))
+        return b
+    r1, r2, c = r555 or (1_000, 1_000, 100e-9)
+    chips += [
+        _chip(HC153, 'U112', {
+            '/1E': 'GND', 'S0': 'CLKSEL0', 'S1': 'SLOW',
+            '1I0': 'OSC4', '1I1': 'OSC_ALT', '1I2': 'CLK555', '1I3': 'ARD_CLK', '1Y': 'MCLK',
+            '/2E': 'VCC', '2I0': 'GND', '2I1': 'GND', '2I2': 'GND', '2I3': 'GND',
+        }, M, 'Saat kaynağı seçici (3.2): MCLK = I[S1 S0]. I0 4 MHz osilatör (1 MHz CPU, '
+              'varsayılan), I1 6/8 MHz osilatör soketi (boşsa 10k pull-down), I2 NE555 (74HC14 '
+              'ile keskinleştirilmiş), I3 Arduino pini (iz modu). S0 = CLKSEL0 anahtarı, S1 = SLOW '
+              'anahtarı: SLOW = 1 iki yavaş kaynakta (555, Arduino); aynı net VGA zamanlama '
+              'ROM\'unun A16\'sına gider (8.5). Yalnız makine dururken ve reset basılıyken '
+              'değiştirilir: anahtar dönerken MCLK\'de kısa darbe olabilir. 2. yarı boş: '
+              '/2E = VCC, girişleri GND.'),
+        _chip(HC14, 'U113', {
+            '1A': 'RST_RC', '1Y': 'RST_INV', '2A': 'RST_INV', '2Y': '/RESET',
+            '3A': 'GO_RC', '3Y': 'GO_BTN',
+            '4A': 'T555', '4Y': '/CLK555', '5A': '/CLK555', '5Y': 'CLK555',
+            '6A': 'GND',
+        }, M, 'Schmitt tetikli tersleyiciler (3.3, 3.4). 1–2: açılış/RESET RC düğümü → /RESET '
+              '(RST_RC: 10k VCC\'ye, 10 µF GND\'ye; RESET butonu ve Arduino\'nun açık-akaç hattı '
+              'düğümü GND\'ye çeker; düşük = reset). 3: GO butonu (GO_RC: 10k VCC\'ye, 100 nF '
+              'GND\'ye, buton GND\'ye; basılı = GO_BTN 1). 4–5: 555 çıkışı iki kez terslenir, '
+              'keskin kenarlı CLK555. 6 boş, girişi GND.'),
+        _chip(NE555, 'U114', {
+            '/RESET': 'VCC', 'OUT': 'T555', 'THR': 'C555', 'TRIG': 'C555', 'DIS': 'D555',
+            'CV': 'CV555',
+        }, M, f'Yavaş saat (3.2), kararsız: R1 = 1k (VCC–DIS), R2 = 1k + 1 MΩ pot (DIS–THR), '
+              f'C = 100 nF ya da 1 µF (jumper: hızlı/yavaş aralık), CV 10 nF GND\'ye. '
+              f'Simülasyonda R1 = {r1 / 1e3:g}k, R2 = {r2 / 1e3:g}k, C = {c * 1e9:g} nF.',
+              r1=r1, r2=r2, c=c),
+    ]
+    clocks = {'OSC4': mclk_half}
+    pulls = {}
+    if alt_half:
+        clocks['OSC_ALT'] = alt_half
+    else:
+        pulls['OSC_ALT'] = 0                      # boş soket, 10k pull-down
+    pulls['ARD_CLK'] = 0                          # Arduino pini (iz modunda sürer), 10k pull-down
+    b = Board(chips=chips, pulls=pulls,
+              inputs={'RST_RC': 1, 'GO_RC': 1, 'STEPMODE': 0, 'MICRO': 0,
+                      'CLKSEL0': 0, 'SLOW': 0},
+              clocks=clocks)
+    if not vga:
+        b.notes.append('M1: U111\'in VWR ×2 senkronlayıcısı kapsam dışı (VWR_s test tezgâhından).')
     return b
 
 
 # ----------------------------------------------------------------------------
 # M2: kontrol ünitesi (SISTEM-PLANI 4)
 # ----------------------------------------------------------------------------
-def m2_control(urom=None, bank=0):
+def m2_control(urom=None, bank=0, panel=None):
     M = 'M2'
     urom = urom if urom is not None else default_urom()
     addr = {**pins('A', nets('STEP', 4)), **pins('A', nets('IR', 8), 4),
@@ -414,12 +473,25 @@ def m2_control(urom=None, bank=0):
         }, M, 'Kutup düzeltmeleri (4.2): FL → F /PE, PCLD → PC /PE, NEXT → STEP /PE, '
               'SPCNT → SP /CE (alt), MEMW → /MEMW. 6. kapı boş (girişi GND).'),
     ]
+    if panel is None:
+        b = Board(chips=chips,
+                  ties={'MANUAL': 0},    # kapsam dışı: MANUAL paneli (uROM /OE açık)
+                  inputs={'/BP_EN': 1, **{f'BP{i}': 0 for i in range(16)}},
+                  memories={f'UROM{i}': chips[i] for i in range(3)})
+        b.notes.append('M2: MANUAL paneli bu kartta yok (build(panel=...) ile eklenir): '
+                       'MANUAL = 0, uROM /OE açık.')
+        return b
+    word = panel.get('word', 0)
     b = Board(chips=chips,
-              ties={'MANUAL': 0},    # kapsam dışı: MANUAL paneli (uROM /OE açık)
-              inputs={'/BP_EN': 1, **{f'BP{i}': 0 for i in range(16)}},
+              pulls={n: (word >> k) & 1 for k, n in enumerate(CW_NAMES)},
+              inputs={'MANUAL': 0, '/BP_EN': 1, **{f'BP{i}': 0 for i in range(16)}},
               memories={f'UROM{i}': chips[i] for i in range(3)})
-    b.notes.append('M2 kapsam dışı: MANUAL paneli yok: MANUAL = 0 (uROM /OE açık); 24 latch '
-                   'girişindeki 47k pull-down\'lar ve DB DIP anahtarları da panelle birlikte.')
+    b.notes.append('M2 MANUAL paneli (10): MANUAL anahtarı (pull-down, 1 = panel) uROM\'ların '
+                   '/OE\'sini kapatır; 24 kontrol hattı (uROM çıkışı = 273 girişi) her biri 47k '
+                   'ile GND\'ye (anahtar açık = 0, NOP) ve DIP anahtar + 4.7k ile VCC\'ye '
+                   '(anahtar kapalı = 1). uROM sürerken (MANUAL = 0) dirençler etkisiz. '
+                   'Simülasyonda anahtarlar açılışta kurulur (pull değeri): '
+                   f'kelime ${word:06X}.')
     return b
 
 
@@ -838,19 +910,26 @@ MODULES = {'M1': m1_clock, 'M2': m2_control, 'M3': m3_address, 'M4': m4_data,
 
 def build(sim=None, program=b'', urom=None, alu_tables=None, rom_speed=90, bank=0,
           mclk_half=125, ram_data=None, vram_data=None, wait_fix=True, vga='taklit',
-          kbd='taklit'):
+          kbd='taklit', clk='taklit', alt_half=None, r555=None, panel=None):
     """Bütün CPU kartını kurar. `sim` verilirse çipler, pull'lar, tie'lar ve girişlerin
     varsayılan değerleri ona eklenir (saat eklenmez). Board döndürür.
     vga: 'taklit' (VWR_s test tezgâhından) ya da 'netlist' (M6 + VWR senkronu).
-    kbd: 'taklit' (KRDY, KSR ve X2 test tezgâhından) ya da 'netlist' (M7; klavye KCLK/KDATA)."""
-    for name, v in (('vga', vga), ('kbd', kbd)):
+    kbd: 'taklit' (KRDY, KSR ve X2 test tezgâhından) ya da 'netlist' (M7; klavye KCLK/KDATA).
+    clk: 'taklit' (MCLK, /RESET, GO_BTN test tezgâhından) ya da 'netlist' (M1'in 74HC153 saat
+         seçicisi, NE555, 74HC14; test tezgâhı OSC4'ü sürer, reset RST_RC, GO GO_RC ile).
+         alt_half: 6/8 MHz soketindeki osilatörün yarım periyodu (None: soket boş).
+         r555: (R1, R2, C) 555 elemanları.
+    panel: None (MANUAL paneli yok, MANUAL = 0) ya da {'word': 24 bit kontrol kelimesi,
+         'db': 8 bit veri yolu anahtarları}: MANUAL anahtarı ve panelin dirençleri devrede."""
+    for name, v in (('vga', vga), ('kbd', kbd), ('clk', clk)):
         if v not in ('taklit', 'netlist'):
             raise ValueError(f"{name} = 'taklit' | 'netlist', verilen: {v!r}")
     net = vga == 'netlist'
     knet = kbd == 'netlist'
     board = Board.merge([
-        m1_clock(mclk_half, wait_fix, vga=net),
-        m2_control(urom, bank),
+        m1_clock(mclk_half, wait_fix, vga=net, clk=clk == 'netlist', alt_half=alt_half,
+                 r555=r555),
+        m2_control(urom, bank, panel),
         m3_address(),
         m4_data(alu_tables),
         aux_gates(),
@@ -859,6 +938,13 @@ def build(sim=None, program=b'', urom=None, alu_tables=None, rom_speed=90, bank=
         *([m7_ps2()] if knet else []),
         stubs(vram_data, vga=net, kbd=knet),
     ])
+    if panel is not None:
+        db = panel.get('db', 0)
+        for i in range(8):                      # DB DIP: kapalı anahtar 2.2k ile VCC'ye,
+            if (db >> i) & 1:                   # DB'nin 10k pull-down'ını yener
+                board.pulls[f'DB{i}'] = 1
+        board.notes.append(f'MANUAL paneli DB anahtarları: ${db:02X} (kapalı anahtar 2.2k VCC; '
+                           'açık: 10k pull-down). Sürücü varsa (DSRC) anahtarlar etkisiz.')
     if wait_fix:
         board.notes.extend(f'PLAN DÜZELTMESİ: {f}' for f in PLAN_FIXES)
     if sim is not None:

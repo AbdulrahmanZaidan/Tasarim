@@ -84,30 +84,46 @@ Senin [BOM.md](../Abdurrahman/hafta5.1/BOM.md)'n plandaki 92 entegreyle birebir 
 
 Cevap:
 
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): 47 Ω ×10, 33 Ω ×5.
+
 **16.** 555 yavaş saati (~0,25 Hz – 1 kHz, SISTEM-PLANI 3.2) için hızı ayarlayan bir potansiyometre (ör. 1 MΩ) ve 1 µF kondansatör. Eklensin mi?
 
 Cevap:
+
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): Netlist'te kuruldu (29 Kasım): R1 1k, R2 1k + 1 MΩ pot, C 100 nF ya da 1 µF (jumper), CV 10 nF. Ekle: 1 MΩ pot ×2, 1 µF ×3, 1k ×5. CPU saati 100 nF'ta 1,8 Hz – 1,2 kHz, 1 µF'ta 0,18 – 120 Hz.
 
 **17.** 74HCT yedekleri: flash ve SRAM çıkışı 74HC'nin "1" eşiğine (3,5 V) yetmezse değiştirilecek çipler 273 ×3, 377 ×4, 161 ve 166 (DOGRULAMA madde 7, prototip b'de ölçülecek). Tek paket olduğu için şimdi eklensin mi? Öneri: 74HCT273 ×3, 74HCT377 ×4, 74HCT161 ×2, 74HCT166 ×1 (bulunanlar).
 
 Cevap:
 
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): Şimdi ekle: 74HCT273 ×3, 74HCT377 ×4, 74HCT161 ×2, 74HCT166 ×1.
+
 **18.** Evde 5 V güç kaynağı: listede "okulda var" yazıyor ama çalışma senin evinde. Tahmini çekiş 1–1,5 A (LED'ler ve flash'lar). 5 V 3 A regüleli bir kaynak + sigorta eklensin mi, nereden?
 
 Cevap:
+
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): 5 V 3 A regüleli adaptör + DC jak + 2 A sigorta, Türkiye'den (Taha alabilir).
 
 **19.** PLCC32 → DIP32 adaptörleri **soketli** mi? Flash'lar onlarca kez yeniden yazılacak; lehimli olursa çip çıkarılamaz.
 
 Cevap:
 
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): Soketli olanı alın.
+
 **20.** DIP anahtar sayısı: MANUAL paneli 24 + veri yolu 8 + breakpoint 16 + KSTAT 6 (SW0–SW5, plan 7.3) = 54 anahtar = 7 adet 8'li DIP switch. Listede 8 sipariş var, 1 yedek kalıyor. Uygun mu?
 
 Cevap:
+
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): 10 adet (panelin 24 + 8 anahtarı netlist'te doğrulandı).
 
 **21.** LCSC'de 25 MHz ve 4 MHz DIP (tam ya da yarım kılıf) osilatör stokta mı? Yoksa n11'deki son lot (25 MHz, 5'li, 464 TL) Türkiye'den alınsın mı?
 
 Cevap:
 
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): Otomatik kontrol edilemedi; BOM'u LCSC'ye yüklerken stoğa bak, 25 MHz yoksa n11'deki son lot.
+
 **22.** Breadboard'ları taşımak için her sırayı sert bir plakaya (MDF ya da alüminyum) yapıştıralım mı? Üç sıra + VGA paneli için 4 plaka. Kim, nereden alır?
 
 Cevap:
+
+Taha'nın önerisi (29 Kasım, karar Abdurrahman'ın): 4 MDF/dekota plaka, Türkiye'den; Taha alabilir.
