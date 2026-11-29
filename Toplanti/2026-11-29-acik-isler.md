@@ -82,3 +82,16 @@ Karar Abdurrahman'ın; onaylarsan BOM'a ekle.
 > Taha Deniz Akgül, Abdurrahman
 
 Cevap gelince [19 Kasım sorularının 9. maddesine](2026-11-19-tahaya-sorular.md) yazılır.
+
+---
+
+## 4. Hata ayıklama kartı: Arduino Mega kalıyor (karar, Taha)
+
+Taha'nın elindeki T3 Gemstone O1 (TI AM67A, Linux, Raspberry Pi uyumlu 40 pinli başlık) Arduino Mega yerine düşünüldü. Bırakıldı:
+
+- Başlık büyük ihtimalle 3,3 V; TA-8 5 V. Her iki yönde gerilim çevirici gerekir (74HCT245, direnç bölücüler).
+- ~55 hat gerekiyor (AB 16, DB 8, kontrol kelimesi 24, MCLK, /BUSREQ, BUSACK, /ARD_RD, /ARD_WR, /RESET); başlıkta ~26 GPIO var. 6× 74HC165 + 3× 74HC595 ile seri hatta indirmek gerekirdi: toplam ~10 ek entegre.
+- Arduino tarafının yazılımı (`arduino/ta8_debug`, `ardu_cli.py`) hazır ve sahte cihazla test edildi; Gemstone için yeniden yazılması gerekirdi.
+
+Sonuç: **Arduino Mega 2560 klonu yurt dışı siparişinde kalıyor** (BOM bölüm 5).
+
