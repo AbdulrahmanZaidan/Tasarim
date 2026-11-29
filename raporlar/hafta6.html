@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TA-8 6. Hafta Raporu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Tek sütun rapor: özet, araştırma (soru-cevap, kitler), assembly simülasyonu (ekran, ölçümler), gelecek hafta */
+:root {
+  --paper: #f3f5f2; --card: #ffffff; --ink: #172019; --muted: #5a665d; --line: #d4dbd5;
+  --accent: #1d6a46; --copper: #ad6224; --term: #1a221c; --term-fg: #d9e6dc; --term-dim: #7f9486;
+  --f-display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #101512; --card: #171e19; --ink: #e5ebe6; --muted: #97a59b; --line: #2b352e;
+  --accent: #52b386; --copper: #de9551; --term: #0b0f0c; --term-fg: #cfe0d4; --term-dim: #6f8377; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #101512; --card: #171e19; --ink: #e5ebe6; --muted: #97a59b; --line: #2b352e;
+  --accent: #52b386; --copper: #de9551; --term: #0b0f0c; --term-fg: #cfe0d4; --term-dim: #6f8377; color-scheme: dark }
+
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.55 var(--f-body); }
+.wrap { max-width: 760px; margin: 0 auto; padding-block: 40px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 40px; }
+h1, h2 { font-family: var(--f-display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.1rem; line-height: 1.15; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: .95rem; font-weight: 600; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+ul { margin: 0; padding-left: 1.15em; display: grid; gap: 4px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--f-mono); font-size: .85em; background: var(--card); border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; }
+.eyebrow { font: 500 .75rem/1 var(--f-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--f-mono); }
+.cap { font-size: .8rem; color: var(--muted); }
+section { display: grid; gap: 16px; }
+section > p, section > ul { max-width: 66ch; }
+
+header { display: grid; gap: 10px; }
+.meta { color: var(--muted); }
+
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.summary div { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 12px 14px; display: grid; gap: 6px; align-content: start; min-width: 0; }
+.summary .eyebrow { color: var(--copper); }
+.summary p { font-size: .9rem; line-height: 1.45; }
+
+.qa { display: grid; gap: 0; }
+.q { display: grid; grid-template-columns: 210px 1fr; gap: 18px; padding-block: 14px; border-top: 1px solid var(--line); }
+.q > div { min-width: 0; display: grid; gap: 6px; font-size: .92rem; }
+.q h3 { font-size: .95rem; }
+
+.tbl { overflow-x: auto; }
+.tbl table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+.tbl th, .tbl td { text-align: left; vertical-align: top; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); }
+.tbl th { font: 500 .72rem var(--f-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.tbl td:first-child { font-weight: 600; white-space: nowrap; }
+.tbl td.num, .tbl th.num { text-align: right; font-family: var(--f-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl td.plan { color: var(--copper); }
+
+.screen { background: var(--term); color: var(--term-fg); border-radius: 6px; padding: 14px 16px; overflow-x: auto; display: grid; gap: 10px; }
+.screen pre { margin: 0; font: .8rem/1.35 var(--f-mono); }
+.screen .cmd { color: var(--term-dim); }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.duo > div { min-width: 0; display: grid; gap: 8px; align-content: start; }
+
+.finding { border-left: 3px solid var(--copper); padding: 4px 0 4px 14px; display: grid; gap: 6px; max-width: 66ch; }
+
+.next { counter-reset: n; list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.next li { display: grid; grid-template-columns: 26px 1fr; gap: 8px; }
+.next li::before { counter-increment: n; content: counter(n); font: 500 .8rem/1.6 var(--f-mono); color: var(--accent); }
+footer { font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; border-top: 1px solid var(--line); padding-top: 16px; }
+
+@media (max-width: 620px) {
+  h1 { font-size: 1.7rem; }
+  .summary, .duo { grid-template-columns: 1fr; }
+  .q { grid-template-columns: 1fr; gap: 6px; }
+}
+
+/* Sekmeler: genel bakış (ilerleme çubukları), Deniz (yazılım), Abdurrahman (donanım) */
+:root { --todo: #dde3de; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --todo: #2a332d; --on-accent: #0c140f; } }
+:root[data-theme="dark"] { --todo: #2a332d; --on-accent: #0c140f; }
+[hidden] { display: none !important; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); }
+.tabs a { padding: 10px 14px; font-weight: 600; font-size: .95rem; color: var(--muted); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.tabs a small { font-weight: 500; color: var(--muted); }
+.panel { display: grid; gap: 40px; }
+
+.goal-text { font: 600 1.55rem/1.25 var(--f-display); max-width: 32ch; text-wrap: balance; }
+.cal { display: grid; gap: 8px; }
+.cal-bar { display: grid; grid-template-columns: 10fr 23fr; gap: 3px; }
+.cal-bar div { height: 10px; border-radius: 3px; background: var(--todo); overflow: hidden; }
+.cal-bar i { display: block; height: 100%; background: var(--ink); }
+.cal-lbl { display: grid; grid-template-columns: 10fr 23fr; gap: 3px; font-size: .78rem; color: var(--muted); }
+.cal-lbl b { color: var(--ink); font-weight: 600; }
+
+.tracks { display: grid; gap: 14px; }
+.track { display: grid; gap: 14px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.track-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.track-head h3 { font: 600 1.4rem/1.1 var(--f-display); }
+.track-head h3 small { display: block; font: 500 .8rem var(--f-body); color: var(--muted); margin-top: 4px; }
+.pct { font: 600 2.8rem/1 var(--f-display); font-variant-numeric: tabular-nums; text-align: right; }
+.pct small { display: block; font: 500 .8rem var(--f-body); color: var(--muted); margin-top: 4px; }
+.segs { display: flex; gap: 3px; height: 30px; }
+.segs span { min-width: 0; border-radius: 3px; background: var(--todo); color: var(--muted); font-size: .72rem; line-height: 30px; padding: 0; white-space: nowrap; overflow: hidden; }
+.segs span:not(:empty) { padding-left: 8px; }
+.wrap > *, .panel > *, .tracks > * { min-width: 0; }
+.segs .done { background: var(--accent); color: var(--on-accent); }
+.segs .doing { background: var(--copper); color: var(--on-accent); }
+.parts { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(4, auto); grid-auto-flow: column; gap: 5px 20px; font-size: .84rem; }
+.parts li { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: center; min-width: 0; }
+.parts li::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--todo); border: 1px solid var(--line); box-sizing: border-box; }
+.parts li.done::before { background: var(--accent); border-color: var(--accent); }
+.parts li.doing::before { background: var(--copper); border-color: var(--copper); }
+.parts li em { font-style: normal; font-family: var(--f-mono); font-size: .72rem; color: var(--muted); white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .78rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend span::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--todo); border: 1px solid var(--line); box-sizing: border-box; }
+.legend .l-done::before { background: var(--accent); border-color: var(--accent); }
+.legend .l-doing::before { background: var(--copper); border-color: var(--copper); }
+
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.col h3 { font: 600 1.5rem/1 var(--f-display); display: flex; align-items: baseline; gap: 8px; }
+.col h3 small { font: 500 .8rem var(--f-mono); color: var(--muted); }
+.col.done h3 { color: var(--accent); } .col.doing h3 { color: var(--copper); }
+.col ul { list-style: none; padding: 0; gap: 10px; }
+.col li { display: grid; grid-template-columns: 16px 1fr; gap: 6px; line-height: 1.35; font-size: .92rem; }
+.col li::before { font-family: var(--f-mono); font-weight: 600; }
+.col.done li::before { content: "✓"; color: var(--accent); }
+.col.doing li::before { content: "→"; color: var(--copper); }
+.col.todo li::before { content: "○"; color: var(--muted); }
+.col li small { display: block; color: var(--muted); font-size: .8rem; }
+
+.miles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(6, 1fr); }
+.miles li { position: relative; padding: 18px 10px 0 0; border-top: 2px solid var(--line); font-size: .82rem; line-height: 1.3; min-width: 0; }
+.miles li::before { content: ""; position: absolute; top: -8px; left: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); box-sizing: border-box; }
+.miles li b { display: block; font: 500 .72rem var(--f-mono); color: var(--muted); margin-bottom: 2px; }
+.miles li.now::before { background: var(--copper); border-color: var(--copper); }
+.miles li.now b { color: var(--copper); }
+
+.person { display: grid; gap: 6px; }
+.person p { max-width: 66ch; }
+figure { margin: 0; display: grid; gap: 8px; }
+figure .img { background: #ffffff; border: 1px solid var(--line); border-radius: 6px; padding: 8px; overflow-x: auto; }
+figure img { display: block; width: 100%; min-width: 520px; height: auto; }
+figcaption { font-size: .8rem; color: var(--muted); }
+.note { border: 1px solid var(--line); border-left: 3px solid var(--copper); border-radius: 0 6px 6px 0; padding: 12px 14px; display: grid; gap: 8px; max-width: 70ch; background: var(--card); }
+.note ul { font-size: .9rem; }
+
+@media (max-width: 620px) {
+  .cols, .parts { grid-template-columns: 1fr; }
+  .parts { grid-template-rows: none; grid-auto-flow: row; }
+  .miles { grid-template-columns: 1fr; }
+  .miles li { border-top: 0; border-left: 2px solid var(--line); padding: 0 0 14px 18px; }
+  .miles li::before { top: 0; left: -8px; }
+  .pct { font-size: 2.2rem; text-align: left; }
+}
+
+/* 6. hafta: derleyici zinciri, aşamalar, ağaç çizimi */
+section > *, .duo > * { min-width: 0; }
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+.flow > div { flex: 1 1 80px; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: grid; gap: 2px; }
+.flow > div b { font: 600 1rem var(--f-display); }
+.flow > div span { font: .78rem var(--f-mono); color: var(--ink); overflow-wrap: anywhere; }
+.flow > div small { font-size: .76rem; color: var(--muted); }
+.flow > div.hl { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.flow > i { align-self: center; font-style: normal; color: var(--muted); }
+.stages { display: grid; gap: 0; }
+.stage { display: grid; grid-template-columns: 34px 1fr; gap: 12px; padding-block: 14px; border-top: 1px solid var(--line); }
+.stage .n { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 600 .9rem/28px var(--f-mono); text-align: center; }
+.stage > div { display: grid; gap: 6px; min-width: 0; font-size: .92rem; max-width: 66ch; }
+.stage h3 small { font: 500 .75rem var(--f-mono); color: var(--muted); margin-left: 6px; }
+.screen pre .cmd, .screen .cmd { color: var(--term-dim); }
+figure .img.tree { background: var(--card); }
+.tree svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; }
+.tree .edges line { stroke: var(--muted); stroke-width: 1.5; }
+.tree .op circle { fill: var(--accent); }
+.tree .op text { fill: var(--on-accent); font: 600 18px var(--f-mono); text-anchor: middle; }
+.tree .leaf rect { fill: var(--paper); stroke: var(--line); }
+.tree .leaf text { fill: var(--ink); font: 14px var(--f-mono); text-anchor: middle; }
+.duo > ul { align-content: start; font-size: .92rem; }
+@media (max-width: 620px) { .flow > i { display: none; } .flow > div { flex-basis: 40%; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <span class="eyebrow">Bitirme projesi · Haftalık durum</span>
+    <h1>TA-8: 6. hafta raporu</h1>
+    <p class="meta mono">1–7 Aralık 2026 · Simülasyon dönemi, hafta 6 / 10 · <a href="hafta5.html">5. hafta raporu</a></p>
+    <p class="cap">Ad: <b>TA-8</b>. TA, Taha ve Abdurrahman'ın baş harfleri; 8, işlemcinin 8 bitlik olması. Terimlerin sade açıklaması <a href="#sozluk">Sözlük</a> sekmesinde.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Rapor bölümleri">
+    <a href="#genel" id="t-genel" role="tab" aria-controls="genel" aria-selected="true">Genel bakış</a>
+    <a href="#deniz" id="t-deniz" role="tab" aria-controls="deniz" aria-selected="false">Deniz <small>· yazılım</small></a>
+    <a href="#abdurrahman" id="t-abdurrahman" role="tab" aria-controls="abdurrahman" aria-selected="false">Abdurrahman <small>· donanım</small></a>
+    <a href="#sozluk" id="t-sozluk" role="tab" aria-controls="sozluk" aria-selected="false">Sözlük <small>· terimler</small></a>
+  </nav>
+
+  <div class="panel" id="genel" role="tabpanel" aria-labelledby="t-genel">
+    <section>
+      <span class="eyebrow">Hedef · Haziran 2027</span>
+      <p class="goal-text">74HC entegrelerle breadboard üzerinde kendi 8-bit bilgisayarımız. Sonunda C ile yazılmış Snake oyunu onda çalışacak.</p>
+      <div class="cal" aria-label="Takvim: simülasyon döneminin 6. haftası">
+        <div class="cal-bar"><div><i style="width: 60%"></i></div><div></div></div>
+        <div class="cal-lbl"><span><b>Simülasyon</b> · hafta 6 / 10</span><span><b>Breadboard yapımı</b> · Ocak – Haziran 2027</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Bu hafta, kısaca</h2>
+      <ul>
+        <li><b>C derleyicisinin nasıl çalıştığı:</b> C ile yazılan bir program beş adımda TA-8'in komutlarına çevriliyor. Her adım örnekle Deniz sekmesinde.</li>
+        <li><b>Derleyicinin adımlarını ekranda gösteren araç:</b> tek komutla bir programın beş adımdaki hali görülüyor. Derleyicinin "içine bakmak" ve hata aramak için.</li>
+        <li><b>TA-8 için C ile program yazma kılavuzu:</b> ekran, LED ve klavyeye nasıl erişilir, bellek nasıl kullanılır, C'nin hangi kısmı var, hızlı kod nasıl yazılır, hata mesajları ne demek.</li>
+        <li><b>Yeni örnek program: daktilo.</b> Klavyeden yazılanı ekrana yazıyor; kılavuzdaki her kuralı kullanan küçük bir program. İki emülatörde test edildi.</li>
+      </ul>
+      <p class="cap">Abdurrahman'ın bu haftaki çalışması kendi sekmesinde. Terimlerin açıklaması: <a href="#sozluk">Sözlük</a>.</p>
+    </section>
+
+    <section>
+      <h2>İlerleme</h2>
+      <div class="tracks">
+        <div class="track">
+          <div class="track-head">
+            <h3>Yazılım<small>Deniz</small></h3>
+            <div class="pct">%68<small>15 / 22 hafta iş bitti · bu hafta derleyicinin belgesi ve kılavuzu</small></div>
+          </div>
+          <div class="segs" role="img" aria-label="Yazılım: 6 iş bitti, 2 iş sırada">
+            <span class="done" style="flex: 1" title="Komut seti ve ROM üreticileri: bitti"></span>
+            <span class="done" style="flex: 1" title="Assembler: bitti"></span>
+            <span class="done" style="flex: 1" title="Emülatörler ve testler: bitti"></span>
+            <span class="done" style="flex: 1" title="Runtime kütüphanesi: bitti"></span>
+            <span class="done" style="flex: 1" title="Devre test vektörü üretici: bitti"></span>
+            <span class="done" style="flex: 10" title="C derleyicisi: bitti">C derleyicisi</span>
+            <span style="flex: 1" title="Arduino iz ve yükleme yazılımı: sırada"></span>
+            <span style="flex: 6" title="Snake oyunu ve açılış test ROM'u: sırada">Snake</span>
+          </div>
+          <ul class="parts">
+            <li class="done">Komut seti ve ROM üreticileri <em>bitti</em></li>
+            <li class="done">Assembler <em>bitti</em></li>
+            <li class="done">Emülatörler ve testler <em>bitti</em></li>
+            <li class="done">Çarpma, bölme, yazdırma kütüphanesi <em>bitti</em></li>
+            <li class="done">Devre test vektörü üretici <em>bitti</em></li>
+            <li class="done">C derleyicisi ve kılavuzu <em>bitti</em></li>
+            <li>Arduino iz ve yükleme yazılımı <em>Aralık</em></li>
+            <li>Snake oyunu (C) <em>gelecek hafta</em></li>
+          </ul>
+        </div>
+
+        <div class="track">
+          <div class="track-head">
+            <h3>Donanım<small>Abdurrahman · M2, M5 ve hata ayıklama: Deniz</small></h3>
+            <div class="pct">%83<small>M1–M7, birleştirme ve hata ayıklama mantığı bitti · KiCad şemaları sürüyor</small></div>
+          </div>
+          <div class="segs" role="img" aria-label="Donanım: 9 iş bitti, 1 iş sürüyor">
+            <span class="done" style="flex: 1" title="M2 kontrol ünitesi: bitti (Deniz, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M5 bellek: bitti (Deniz, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M1 saat modülü: bitti (Abdurrahman, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M4 ALU ve A, F, IR registerları: bitti (Abdurrahman, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="M3 adres registerları: bitti (Abdurrahman, Digital'de)"></span>
+            <span class="done" style="flex: 1" title="İşlemcinin birleştirilmesi: bitti, emülatörle sıfır fark"></span>
+            <span class="done" style="flex: 1" title="Hata ayıklama mantığı (breakpoint, BUSREQ): bitti (Deniz, Digital'de)"></span>
+            <span class="done" style="flex: 2" title="M6 VGA: bitti (Abdurrahman, netlist'te, 19/19 entegre)">M6 VGA</span>
+            <span class="done" style="flex: 1" title="M7 PS/2 klavye: bitti (Abdurrahman, netlist'te)">M7</span>
+            <span class="doing" style="flex: 2" title="KiCad şemaları ve breadboard yerleşimi: şemalar hazır, yerleşim sürüyor">KiCad</span>
+          </div>
+          <ul class="parts" style="grid-template-rows: repeat(5, auto)">
+            <li class="done">M2 kontrol ünitesi (Deniz, Digital'de) <em>bitti</em></li>
+            <li class="done">M5 bellek (Deniz, Digital'de) <em>bitti</em></li>
+            <li class="done">M1 saat modülü (Abdurrahman) <em>bitti</em></li>
+            <li class="done">M4 registerlar (A, IR, F) ve ALU (Abdurrahman) <em>bitti</em></li>
+            <li class="done">M3 adres registerları (Abdurrahman) <em>bitti</em></li>
+            <li class="done">İşlemcinin birleştirilmesi <em>bitti</em></li>
+            <li class="done">Hata ayıklama mantığı (Deniz) <em>bitti</em></li>
+            <li class="done">M6 VGA (Abdurrahman) <em>bitti</em></li>
+            <li class="done">M7 PS/2 klavye (Abdurrahman) <em>bitti</em></li>
+            <li class="doing">KiCad şemaları, yerleşim planı <em>sürüyor</em></li>
+          </ul>
+        </div>
+        <div class="legend"><span class="l-done">bitti</span><span class="l-doing">sürüyor</span><span>sırada</span></div>
+        <p class="cap">Çubuklar işlerin plandaki sürelerine göre bölündü (SISTEM-PLANI bölüm 13–14). Yüzde yalnızca biten işleri sayar. Breadboard'da uygulama (Ocak – Mayıs) bu çubuğa sayılmıyor; donanım çubuğu simülasyon ve tasarım işlerinden oluşuyor (12 birim). Donanım çubuğu 5. haftadaki haliyle; Abdurrahman'ın bu haftaki notuyla güncellenecek.</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="cols">
+        <div class="col done">
+          <h3>Yaptık</h3>
+          <ul>
+            <li><span>Sistem planı ve TA-8 komut seti<small>bütçe 17.503 TL · 53 komut</small></span></li>
+            <li><span>Simülasyon yazılımı ve kütüphane<small>assembler, 2 emülatör, çarpma ve bölme</small></span></li>
+            <li><span>Bütün işlemci Digital'de, emülatörle sıfır fark<small>K2 · 3 program</small></span></li>
+            <li><span>C derleyicisi<small>Deniz · planın C alt kümesinin tamamı</small></span></li>
+            <li><span>Derleyicinin belgesi, adım gösterici ve kılavuz<small>Deniz · bu hafta · daktilo örneği</small></span></li>
+            <li><span>Hata ayıklama donanımı: breakpoint ve BUSREQ<small>Deniz · 63 entegre</small></span></li>
+            <li><span>Ekran ve klavye simülasyonda, Snake bütün sistemde<small>Abdurrahman · M6 + M7 · sıfır fark</small></span></li>
+            <li><span>KiCad şemaları ve malzeme listesi<small>Abdurrahman · 92 entegre, yedekleriyle 131</small></span></li>
+          </ul>
+        </div>
+        <div class="col doing">
+          <h3>Yapıyoruz</h3>
+          <ul>
+            <li><span>Parça siparişi ve giriş testleri<small>entegreler ve pasifler yurt dışından tek paket · breadboard ve kablo yurt içinden</small></span></li>
+            <li><span>Prototip a: saat modülü breadboard'da<small>Abdurrahman · parçalar gelince</small></span></li>
+          </ul>
+        </div>
+        <div class="col todo">
+          <h3>Yapacağız</h3>
+          <ul>
+            <li><span>Snake oyunu C ile<small>Deniz · gelecek hafta</small></span></li>
+            <li><span>Digital'de ekranda yazı<small>Abdurrahman · K3</small></span></li>
+            <li><span>Breadboard'da kurulum<small>Ocak – Haziran 2027</small></span></li>
+            <li><span>C ile yazılmış Snake demosu<small>Mayıs 2027</small></span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Kilometre taşları</h2>
+      <ol class="miles">
+        <li><b>9 Kas · 18 Kas'ta geçti</b>Saat modülünün testleri geçiyor</li>
+        <li><b>23 Kas · geçti</b>İşlemci simülasyonda emülatörle sıfır farkla çalışıyor</li>
+        <li class="now"><b>14 Ara · sıradaki</b>Simülasyonda ekrana yazı</li>
+        <li><b>3 Oca</b>Tasarım donduruldu, yapıma hazır</li>
+        <li><b>Nisan 2027</b>Breadboard'da işlemci program çalıştırıyor</li>
+        <li><b>Mayıs 2027</b>Snake demosu çalışıyor</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>Gelecek hafta (8–14 Aralık)</h2>
+      <ol class="next">
+        <li><span><b>Deniz:</b> Snake oyununu C ile yazmak; derleyicinin gerçek sınavı.</span></li>
+        <li><span><b>Malzeme:</b> gelen parçaların giriş testleri.</span></li>
+        <li><span><b>Abdurrahman:</b> kendi sekmesinde.</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="panel" id="deniz" role="tabpanel" aria-labelledby="t-deniz">
+    <section class="person">
+      <span class="eyebrow">Yazılım ve kontrol</span>
+      <h2>Deniz</h2>
+      <p>Bu haftanın konusu: C derleyicisi nasıl çalışıyor ve TA-8 için C ile nasıl program yazılıyor. Notlar: <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/Taha/hafta6/README.md">Taha/hafta6</a> · Kılavuz: <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/sim/tacc/README.md">sim/tacc/README.md</a>.</p>
+    </section>
+
+    <section>
+      <h2>Özet</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>İş</th><th>Sonuç</th></tr></thead>
+          <tbody>
+            <tr><td>Derleyicinin anlatımı</td><td style="white-space: normal">Beş aşama, her biri <code>merhaba.c</code> üzerinde örnekle (bu sekme ve kılavuz)</td></tr>
+            <tr><td>Aşama gösterici</td><td style="white-space: normal"><code>--asamalar</code>: token'lar, ağaç, tipler, assembly, makine kodu; makine kodu assembler'ınkiyle aynı (test)</td></tr>
+            <tr><td>Kılavuz</td><td style="white-space: normal">TA-8 için C: ekran, LED, klavye, bellek, dilin kapsamı, hız, hata mesajları</td></tr>
+            <tr><td>Örnek: daktilo</td><td style="white-space: normal">Klavyeden yazılanı ekrana yazar; ROM 670 byte, RAM 19 byte; iki emülatörde aynı sonuç</td></tr>
+            <tr><td>Testler</td><td style="white-space: normal">Derleyici testleri 52 → 54; bütün projede 336 test, hepsi geçiyor</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Derleyici ne yapar</h2>
+      <p>İşlemci yalnız kendi komutlarını anlar: "A'ya 55 yükle", "A'yı F800 adresine yaz" gibi. Her komut bir ya da birkaç byte'lık bir sayıdır. Bir oyunu bu komutlarla tek tek yazmak uzun ve hataya açık. C'de aynı iş tek satır: <code>LEDS = 0x55;</code>. Derleyici bu satırı işlemcinin komutlarına çeviren program.</p>
+      <p>Bizim derleyicimizin adı <code>tacc</code> (TA-8 C Compiler). Python ile yazıldı, bilgisayarda çalışır; çıktısı TA-8'in flash'ına yazılır. TA-8 programı çalıştırırken derleyiciye ihtiyaç duymaz.</p>
+      <div class="flow" role="img" aria-label="Zincir: C kaynağı, tacc, assembly, assembler, makine kodu, flash">
+        <div><b>C kaynağı</b><span>merhaba.c</span><small>insan yazar</small></div>
+        <i aria-hidden="true">→</i>
+        <div class="hl"><b>tacc</b><span>5 aşama</span><small>derleyici</small></div>
+        <i aria-hidden="true">→</i>
+        <div><b>Assembly</b><span>LDA, STA…</span><small>okunabilir komutlar</small></div>
+        <i aria-hidden="true">→</i>
+        <div><b>Assembler</b><span>ta8/asm.py</span><small>komut → sayı</small></div>
+        <i aria-hidden="true">→</i>
+        <div><b>Makine kodu</b><span>40 55 45 00 F8</span><small>flash'a yazılır</small></div>
+      </div>
+      <p class="cap">Derleyici makine kodunu doğrudan üretmiyor, önce okunabilir assembly yazıyor; her C satırı assembly'de yorum olarak duruyor. Böylece derleyicinin ne ürettiği satır satır denetlenebiliyor.</p>
+    </section>
+
+    <section>
+      <h2>Beş aşama</h2>
+      <p>Derleyici, bir insanın yabancı dilde bir cümleyi çevirirken yaptığına benzer adımlar izliyor: önce kelimeleri ayırır, sonra cümlenin yapısını çözer, anlamını denetler, en son hedef dilde yazar.</p>
+      <div class="stages">
+        <div class="stage">
+          <span class="n">1</span>
+          <div>
+            <h3>Sözcük ayırıcı ve ön işlemci <small>lexer.py, preproc.py</small></h3>
+            <p>Metni en küçük anlamlı parçalara (<b>token</b>) böler: anahtar kelime (<code>int</code>, <code>while</code>), ad (<code>yaz</code>), sayı (<code>0x55</code>), metin (<code>"MERHABA"</code>), işaret (<code>+</code>, <code>==</code>). Boşluk ve yorumları atar. Ön işlemci <code>#include "hw.h"</code> ile donanım tanımlarını ekler, <code>LEDS</code> gibi adları değeriyle değiştirir.</p>
+          </div>
+        </div>
+        <div class="stage">
+          <span class="n">2</span>
+          <div>
+            <h3>Ayrıştırıcı <small>parser.py</small></h3>
+            <p>C'nin dilbilgisine göre token'lardan bir <b>sözdizimi ağacı</b> kurar. Ağaç, işlemlerin hangi sırayla yapılacağını gösterir: <code>a + b * c</code>'de çarpma toplamanın altında durur, önce o yapılır. Dilbilgisine uymayan yerde durup hata verir (<code>';' bekleniyor</code>); desteklenmeyen yapıları (struct, float) burada reddeder.</p>
+          </div>
+        </div>
+        <div class="stage">
+          <span class="n">3</span>
+          <div>
+            <h3>Anlam denetimi <small>sema.py</small></h3>
+            <p>Her adın neye karşılık geldiğini bulur (<code>tanımsız ad: b</code>), her ifadenin <b>tipini</b> (8 bit <code>char</code>, 16 bit <code>int</code>, işaretçi) yazar ve C'nin kurallarına göre gereken dönüşümleri ağaca ekler. Sabitleri önceden hesaplar. Her değişkene yer seçer: değişmeyen tablolar ROM'a, değişkenler RAM'e. Kimin kimi çağırdığını çıkarır.</p>
+          </div>
+        </div>
+        <div class="stage">
+          <span class="n">4</span>
+          <div>
+            <h3>Kod üretimi <small>codegen.py, exprgen.py</small></h3>
+            <p>Ağacı dolaşıp her düğüm için TA-8 komutlarını yazar. 8 bitlik işlem bir komut, 16 bitlik işlem iki komut (önce düşük byte, sonra elde ile yüksek byte). <code>if</code> ve <code>while</code> için etiket ve dallanma, fonksiyon için <code>CALL</code>/<code>RET</code>. Pahalı işleri ucuzlarıyla değiştirir: 64 ile çarpmak yerine kaydırma.</p>
+          </div>
+        </div>
+        <div class="stage">
+          <span class="n">5</span>
+          <div>
+            <h3>Assembler <small>ta8/asm.py</small></h3>
+            <p>Her komutu sayılara çevirir: <code>STA $F800</code> → <code>45 00 F8</code> (45: "A'yı adrese yaz" komutunun kodu, 00 F8: adres, düşük byte önce). Etiketlerin adresini hesaplar. Derleyicinin parçası değil; elle yazılan assembly programları da aynı araçla çevriliyor.</p>
+          </div>
+        </div>
+      </div>
+      <p>Bunlara ek olarak her programın başına <b>açılış kodu</b> (<code>crt0.asm</code>) konur: makine açılınca ekranı temizler, değişkenlerin ilk değerlerini yerleştirir, <code>main</code>'i çağırır; <code>main</code> bitince makineyi durdurur (HALT). Çarpma ve bölme gerekiyorsa hazır rutinler (<code>runtime.asm</code>) de eklenir: TA-8'de çarpma komutu yok.</p>
+    </section>
+
+    <section>
+      <h2>Bir satırın yolculuğu</h2>
+      <p><code>merhaba.c</code>'nin 19. satırı <code>LEDS = 0x55;</code> beş aşamada. Çıktılar yeni <code>--asamalar</code> seçeneğinden, olduğu gibi:</p>
+      <div class="screen" role="img" aria-label="LEDS = 0x55 satırının beş aşamadaki hali">
+        <pre class="cmd">&gt; py -m tacc examples/merhaba.c -o build/merhaba_c.asm --asamalar</pre>
+<pre><span class="cmd">1. token'lar</span>
+[LEDS:ad]  [=:işaret]  [0x55:sayı]  [;:işaret]
+makrodan sonra: ( * ( volatile char * ) 0xF800 ) = 0x55 ;
+
+<span class="cmd">2. ayrıştırıcının ağacı</span>
+Atama (=)
+  hedef: İçeriği (*)
+    Dönüşüm -> volatile char*
+      Sayı 0xF800
+  değer: Sayı 0x55
+
+<span class="cmd">3. tipli ağaç</span>
+Atama (=) : char
+  hedef: İçeriği (*) : volatile char
+    Sabit 0xF800 : volatile char*
+  değer: Sabit 85 : char
+
+<span class="cmd">4. assembly</span>
+        LDA #$55        ; A'ya 55 yükle
+        STA $F800       ; A'yı F800'e (LED'ler) yaz
+
+<span class="cmd">5. makine kodu</span>
+00E0  40 55           LDA #$55
+00E2  45 00 F8        STA $F800</pre>
+      </div>
+      <ul>
+        <li><b>1:</b> <code>LEDS</code> C'de bir kelime değil; <code>hw.h</code>'de "F800 adresindeki byte" diye tanımlı. Ön işlemci onu açıyor.</li>
+        <li><b>2–3:</b> Ayrıştırıcı "F800 adresinin içine 55 yaz" yapısını kuruyor. Anlam denetimi tipleri ekliyor ve sabit dönüşümü önceden yapıyor (<code>0xF800</code> sayısı işaretçi oluyor, 0x55 onluk 85).</li>
+        <li><b>4–5:</b> İki komut, 5 byte, 2 + 4 = 6 çevrim (1 MHz'de 6 µs). Elle yazılsa da aynısı yazılırdı.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Daha zor bir satır: ekranda yer hesabı</h2>
+      <p><code>merhaba.c</code>'de metnin ekrandaki yeri: <code>v = VRAM + satir * STRIDE + sutun;</code> (STRIDE = 64, ekranda bir satırın byte sayısı). Ayrıştırıcının ağacı, çarpmanın önce yapılacağını gösteriyor:</p>
+      <figure>
+        <div class="img tree">
+          <svg viewBox="0 0 520 250" role="img" aria-label="Sözdizimi ağacı: en üstte toplama; solunda VRAM artı (satır çarpı 64) toplaması, sağında sütun.">
+            <g class="edges">
+              <line x1="300" y1="38" x2="190" y2="96"/><line x1="300" y1="38" x2="420" y2="96"/>
+              <line x1="190" y1="110" x2="90" y2="166"/><line x1="190" y1="110" x2="290" y2="166"/>
+              <line x1="290" y1="180" x2="220" y2="226"/><line x1="290" y1="180" x2="360" y2="226"/>
+            </g>
+            <g class="op"><circle cx="300" cy="28" r="20"/><text x="300" y="34">+</text></g>
+            <g class="op"><circle cx="190" cy="100" r="20"/><text x="190" y="106">+</text></g>
+            <g class="leaf"><rect x="370" y="84" width="100" height="32" rx="5"/><text x="420" y="105">sutun</text></g>
+            <g class="leaf"><rect x="20" y="152" width="140" height="32" rx="5"/><text x="90" y="173">VRAM (F000)</text></g>
+            <g class="op"><circle cx="290" cy="170" r="20"/><text x="290" y="176">×</text></g>
+            <g class="leaf"><rect x="170" y="212" width="100" height="32" rx="5"/><text x="220" y="233">satir</text></g>
+            <g class="leaf"><rect x="320" y="212" width="80" height="32" rx="5"/><text x="360" y="233">64</text></g>
+          </svg>
+        </div>
+        <figcaption>Ağaç aşağıdan yukarı hesaplanır: önce <code>satir × 64</code>, sonra F000'a eklenir, en son <code>sutun</code>.</figcaption>
+      </figure>
+      <div class="duo">
+        <div>
+          <h3>Derleyicinin yazdığı</h3>
+          <div class="screen"><pre>LDA _yaz.satir  ; yüksek byte:
+SHR             ; 2 kez sağa
+SHR
+STA _yaz.0+1
+LDA _yaz.satir  ; düşük byte:
+SHL             ; 6 kez sola
+SHL
+SHL
+SHL
+SHL
+SHL
+STA _yaz.0
+...             ; F000, sutun ekle</pre></div>
+        </div>
+        <div>
+          <h3>Ne oldu</h3>
+          <ul>
+            <li>TA-8'de çarpma komutu yok. Genel çarpma rutini ~500–1.000 çevrim sürerdi.</li>
+            <li>64 = 2⁶ olduğu için 64 ile çarpmak 6 kez sola kaydırmak demek. Derleyici bunu kendisi görüp çarpmayı kaydırmaya çeviriyor.</li>
+            <li>Sonuç 16 bit; derleyici yüksek byte'ı da 2 kez sağa kaydırarak buluyor (8 − 6 = 2).</li>
+            <li>Satırın tamamı 68 çevrim.</li>
+          </ul>
+        </div>
+      </div>
+      <h3>Döngü: <code>while (*s) *v++ = *s++;</code></h3>
+      <div class="duo">
+        <div class="screen"><pre>        JMP .L2         ; önce koşula git
+.L1:    LDX _yaz.s      ; X = s
+        LDA (X)         ; A = *s
+        LDX _yaz.v      ; X = v
+        STA (X)         ; *v = A
+        INCW _yaz.v     ; v++
+        INCW _yaz.s     ; s++
+.L2:    LDX _yaz.s
+        LDA (X)         ; A = *s
+        TST             ; sıfır mı?
+        BNE .L1         ; değilse başa dön</pre></div>
+        <ul>
+          <li><code>while</code> iki etikete dönüşüyor: <code>.L1</code> döngünün gövdesi, <code>.L2</code> koşulu.</li>
+          <li>İşaretçi (<code>s</code>, <code>v</code>) X registerına yükleniyor, <code>(X)</code> "X'in gösterdiği adres" demek.</li>
+          <li><code>BNE</code>: sonuç sıfır değilse dallan. Metnin sonundaki 0 byte'ına gelince döngü biter.</li>
+          <li>Karakter başına 41 çevrim; elle yazılmış assembly 37.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>Fonksiyon çağrısı: değişkenler nerede durur</h2>
+      <p><code>main</code>, <code>yaz(1, 2, "MERHABA, TA-8!")</code>'i çağırıyor. Çoğu bilgisayarda fonksiyonun değişkenleri yığında (stack) durur. TA-8'de yığına göre adresleme yok, olsa da yavaş olurdu. Bu yüzden her fonksiyonun değişkenleri <b>sabit RAM adreslerinde</b>:</p>
+      <div class="duo">
+        <div class="screen"><pre><span class="cmd">; main: yaz(1, 2, "MERHABA, TA-8!");</span>
+LDA #$01
+STA _yaz.satir      ; parametreye doğrudan yaz
+LDA #$02
+STA _yaz.sutun
+LDA #&lt;(__str0)      ; metnin ROM adresi
+STA _yaz.s
+LDA #&gt;(__str0)
+STA _yaz.s+1
+CALL _yaz
+
+<span class="cmd">; RAM yerleşimi (derleyici yazar)</span>
+_yaz.satir = $8020   ; char satir
+_yaz.sutun = $8021   ; char sutun
+_yaz.s     = $8022   ; const char* s
+_yaz.v     = $8024   ; volatile char* v
+_yaz.0     = $8026   ; ara sonuç</pre></div>
+        <ul>
+          <li><b>Argümanlar:</b> çağıran, değerleri doğrudan çağrılanın parametre adreslerine yazar, sonra <code>CALL</code>. Çağrı + dönüş 2 parametrede 82 çevrim; plandaki hedefle aynı.</li>
+          <li><b>Dönüş değeri:</b> <code>char</code> A registerında, <code>int</code> 8000–8001'de.</li>
+          <li><b>RAM paylaşımı:</b> birbirini çağırmayan fonksiyonlar aynı RAM'i kullanır; derleyici kimin kimi çağırdığından hesaplar. <code>merhaba.c</code>'nin bütün değişkenleri 10 byte.</li>
+          <li><b>Bedeli:</b> fonksiyon kendini çağıramaz (özyineleme); ikinci çağrı birincinin değişkenlerinin üzerine yazardı. Derleyici bunu yakalayıp hata veriyor.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section>
+      <h2>TA-8 için C ile program yazmak</h2>
+      <p>Kılavuzun özeti (tamamı: <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/sim/tacc/README.md">sim/tacc/README.md</a>). Bilgisayar programlarından farkı: işletim sistemi yok (bare metal), <code>printf</code> gibi hazır kütüphane yok. Program ekrana, LED'lere ve klavyeye doğrudan, belli adreslere yazıp okuyarak erişiyor.</p>
+      <h3>1. Yaz, derle, çalıştır</h3>
+      <div class="screen" role="img" aria-label="Örnek program ve derleme komutu">
+<pre>#include "hw.h"            <span class="cmd">/* ekran, LED, klavye tanımları */</span>
+
+int main(void)
+{
+    VRAM[1 * STRIDE + 2] = 'A';   <span class="cmd">/* 1. satır, 2. sütuna A */</span>
+    LEDS = 0x55;                  <span class="cmd">/* LED'ler 01010101 */</span>
+    return 0;                     <span class="cmd">/* makine durur */</span>
+}</pre>
+        <pre class="cmd">&gt; py -m tacc deneme.c -o build/deneme.asm --run</pre>
+      </div>
+      <p class="cap"><code>--run</code> programı emülatörde çalıştırıp çevrim sayısını, LED'leri ve ekranı gösteriyor; <code>--micro</code> mikrokod seviyesindeki emülatörde, <code>--keys</code> klavyeden tuş göndererek. Gerçek makinede: assembler'ın ürettiği <code>.bin</code> flash'a yazılıyor ya da Arduino ile RAM'e yükleniyor.</p>
+
+      <h3>2. Makinenin parçaları: <code>hw.h</code></h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Ad</th><th>Ne</th><th>Örnek</th></tr></thead>
+          <tbody>
+            <tr><td><code>VRAM</code></td><td style="white-space: normal">Ekran belleği (F000): 30 satır × 40 karakter görünür, satır başına 64 byte</td><td><code>VRAM[satir * STRIDE + sutun] = 'A';</code></td></tr>
+            <tr><td><code>LEDS</code></td><td style="white-space: normal">8 LED (F800'e yazma)</td><td><code>LEDS = skor;</code></td></tr>
+            <tr><td><code>KBD</code></td><td style="white-space: normal">Klavyeden gelen son byte (F800'den okuma)</td><td><code>k = KBD;</code></td></tr>
+            <tr><td><code>KSTAT</code></td><td style="white-space: normal">Durum (F801): klavye byte'ı hazır mı (<code>KRDY</code>), ekran yazma penceresi açık mı (<code>VWIN</code>), DIP anahtarlar</td><td><code>if (KSTAT &amp; KRDY) k = KBD;</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><b>Ekran belleği yalnız yazılır, okunamaz.</b> Ekranda ne olduğu gerekiyorsa RAM'de bir kopyası tutulur (Snake böyle).</li>
+        <li><b>Ekrana yazarken beklemeye gerek yok:</b> ekran çizilirken yazılırsa donanım (WAIT) işlemciyi pencere açılana kadar bekletir.</li>
+        <li><b>Klavye harf değil, tuş kodu verir:</b> A'ya basınca <code>1C</code>, bırakınca <code>F0 1C</code>. Koddan harfe çeviri programın işi (aşağıdaki daktilo örneği).</li>
+      </ul>
+
+      <h3>3. Bellek</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Bölge</th><th>Adres</th><th>İçinde</th></tr></thead>
+          <tbody>
+            <tr><td>ROM (flash)</td><td class="mono">0000–7FFF</td><td style="white-space: normal">Program, metinler, <code>const</code> tablolar. 32 KB</td></tr>
+            <tr><td>RAM</td><td class="mono">8000–EFFF</td><td style="white-space: normal">Değişkenler 8020'den; en üstte yığın (yalnız dönüş adresleri). ~28 KB</td></tr>
+            <tr><td>Ekran belleği</td><td class="mono">F000–F7FF</td><td style="white-space: normal">Yalnız yazılır</td></tr>
+            <tr><td>Giriş/çıkış</td><td class="mono">F800–F801</td><td style="white-space: normal">LED'ler, klavye, durum</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap">Değişmeyen tablolar <code>const</code> yapılırsa ROM'da durur, RAM harcamaz. Derleyici her derlemede kullanılan RAM'i yazıyor; yetmezse hata veriyor.</p>
+
+      <h3>4. C'nin hangi kısmı var</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th></th><th>Ne</th></tr></thead>
+          <tbody>
+            <tr><td>Tipler</td><td style="white-space: normal"><code>char</code> (8 bit, 0..255), <code>signed char</code>, <code>int</code> (16 bit), <code>unsigned</code>, işaretçiler, 1 ve 2 boyutlu diziler, <code>enum</code>, <code>const</code>, <code>volatile</code></td></tr>
+            <tr><td>Deyimler</td><td style="white-space: normal">if/else, while, do/while, for, switch, break, continue, return</td></tr>
+            <tr><td>Operatörler</td><td style="white-space: normal">Hepsi; <code>* / %</code> ve değişken kaydırma hazır rutinlere çağrı</td></tr>
+            <tr><td>Ön işlemci</td><td style="white-space: normal"><code>#include</code>, <code>#define</code>, <code>#ifdef</code>, <code>#if</code>, <code>#else</code>, <code>#endif</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Yok</th><th>Neden</th><th>Yerine</th></tr></thead>
+          <tbody>
+            <tr><td>Özyineleme</td><td style="white-space: normal">Değişkenler sabit adreslerde (yukarıda)</td><td style="white-space: normal">Döngü</td></tr>
+            <tr><td><code>struct</code></td><td style="white-space: normal">Planın ilk sürümünde yok</td><td style="white-space: normal">Paralel diziler: <code>char x[N], y[N];</code></td></tr>
+            <tr><td><code>long</code>, <code>float</code></td><td style="white-space: normal">8 bitlik işlemcide çok yavaş</td><td style="white-space: normal"><code>int</code>; ondalık yerine ölçekli tamsayı</td></tr>
+            <tr><td>Fonksiyon işaretçisi</td><td style="white-space: normal">Planın ilk sürümünde yok</td><td style="white-space: normal"><code>switch</code></td></tr>
+            <tr><td><code>printf</code>, <code>strlen</code>…</td><td style="white-space: normal">İşletim sistemi ve standart kütüphane yok</td><td style="white-space: normal">Kendi küçük fonksiyonlarımız (<code>yaz</code>, <code>sayi</code>)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>5. Hızlı kod</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>C</th><th class="num">Çevrim</th><th>Neden</th></tr></thead>
+          <tbody>
+            <tr><td><code>c = c + 1;</code> (char)</td><td class="num">10</td><td style="white-space: normal">8 bit: tek byte</td></tr>
+            <tr><td><code>a = a + 1;</code> (int)</td><td class="num">20</td><td style="white-space: normal">16 bit: iki byte</td></tr>
+            <tr><td><code>a++;</code> (int)</td><td class="num">7</td><td style="white-space: normal">Tek komut (INCW)</td></tr>
+            <tr><td><code>a = b * 10;</code></td><td class="num">116</td><td style="white-space: normal">Sabitle çarpma: kaydır ve topla</td></tr>
+            <tr><td><code>a = b * c;</code></td><td class="num">~470–1.070</td><td style="white-space: normal">Çarpma rutini</td></tr>
+            <tr><td><code>u = w / 8;</code></td><td class="num">50</td><td style="white-space: normal">2'nin kuvveti: kaydırma</td></tr>
+            <tr><td><code>u = w / 10;</code></td><td class="num">~1.430</td><td style="white-space: normal">Bölme rutini</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap">Kurallar: 0..255 yetiyorsa <code>char</code>; döngülerde <code>* / %</code> yerine sayaç; çarpmak gerekiyorsa 2'nin kuvvetiyle; değişmeyen tablolar <code>const</code>. Ölçümler emülatörde, 1 MHz'de 1 çevrim = 1 µs.</p>
+
+      <h3>6. Hata mesajları</h3>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Yazılan</th><th>Derleyicinin cevabı</th></tr></thead>
+          <tbody>
+            <tr><td><code>int x = 1 }</code></td><td><code>hata.c:1: ';' bekleniyor, '}' bulundu</code></td></tr>
+            <tr><td><code>a = b;</code> (b yok)</td><td><code>hata.c:1: tanımsız ad: b</code></td></tr>
+            <tr><td><code>struct nokta {...};</code></td><td><code>hata.c:1: struct desteklenmiyor</code></td></tr>
+            <tr><td><code>long a;</code></td><td><code>hata.c:1: long desteklenmiyor (int 16 bittir)</code></td></tr>
+            <tr><td>kendini çağıran <code>f</code></td><td><code>hata.c:1: özyineleme (recursion) desteklenmiyor: f -&gt; f</code></td></tr>
+            <tr><td><code>char buyuk[40000];</code></td><td><code>RAM yetmiyor: değişkenler ... adresine kadar uzanıyor</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap">Desteklenmeyen bir şey yazılınca derleyici sessizce yanlış kod üretmiyor; satır numarasıyla Türkçe hata veriyor.</p>
+    </section>
+
+    <section>
+      <h2>Örnek: daktilo</h2>
+      <p>Kılavuzdaki kuralları kullanan küçük bir program: klavyeden yazılan harfleri ve rakamları ekrana yazıyor, Enter alt satıra geçiyor, Backspace siliyor, Esc bitiriyor. Tuş kodunu harfe çeviren 80 byte'lık tablo <code>const</code>, yani ROM'da.</p>
+      <div class="duo">
+        <div class="screen"><pre><span class="cmd">/* tuş kodu -&gt; harf, ROM'da */</span>
+const char harf[0x50] = { ... };
+
+char tus_oku(void)
+{
+    while (!(KSTAT &amp; KRDY))
+        ;               <span class="cmd">/* byte gelene kadar bekle */</span>
+    return KBD;
+}
+...
+    k = tus_oku();
+    if (k == K_BIRAK) {     <span class="cmd">/* F0: tuş bırakıldı */</span>
+        tus_oku();          <span class="cmd">/* kodunu atla */</span>
+        continue;
+    }
+    ...
+    c = k &lt; sizeof harf ? harf[k] : 0;
+    if (c) {                <span class="cmd">/* yazılan bir tuşsa */</span>
+        VRAM[satir * STRIDE + sutun] = c;
+        adet++;
+        ...</pre></div>
+        <div class="screen" role="img" aria-label="Daktilo çıktısı: başlık, MERHABA ve TA2 satırları">
+          <pre class="cmd">&gt; py -m tacc examples/daktilo.c -o build/daktilo_c.asm --run --keys 3A,F0,3A,24,…,76</pre>
+<pre>build\daktilo_c.asm: 304 satır assembly,
+  ROM 670 byte, RAM 8020-8032 (19 byte)
+RefEmu: durdu (HALT) · LED=00001011 ($0B)
++----------------------------------------+
+| TA-8 DAKTILO   (ESC: CIKIS)            |
+|                                        |
+| MERHABA                                |
+| TA2                                    |
+|                                        |</pre>
+        </div>
+      </div>
+      <p class="cap">Gönderilen tuşlar: M E R H A B A, Enter, T A 8, Backspace, 2, Esc. Ekranda "TA8"in 8'i silinip yerine 2 yazıldı; LED'lerde yazılan karakter sayısı (11). Test, ok tuşu gibi <code>E0</code> önekli tuşları da gönderiyor (yazılmamalı); iki emülatörde aynı ekran ve aynı çevrim sayısı.</p>
+    </section>
+
+    <section>
+      <h2>Nasıl test edildi</h2>
+      <ul>
+        <li><b>Derleyicinin doğruluğu</b> (önceki haftalardan): 200 rastgele C programı (~4.400 ifade) hem derlenip emülatörde, hem C kurallarını uygulayan ayrı bir Python hesaplayıcıda çalıştırılıyor; sonuçlar aynı olmalı.</li>
+        <li><b>Aşama gösterici:</b> ürettiği assembly derleyicinin normal çıktısıyla, gösterdiği byte'lar assembler'ın ürettiği ROM imajıyla aynı; makro açılımı ve örtük dönüşümler görünüyor.</li>
+        <li><b>Daktilo:</b> harfler, rakam, Enter, Backspace, bırakma ve <code>E0</code> önekleri, Esc; iki emülatörde aynı sonuç.</li>
+        <li><b>Toplam:</b> derleyici 54 test (52 + 2), bütün proje 336 test; hepsi geçiyor.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Gelecek hafta</h2>
+      <ol class="next">
+        <li><span>Snake oyununu C ile yazmak: derleyicinin gerçek sınavı.</span></li>
+        <li><span>Gelen parçaların giriş testleri (liste: 4. hafta raporu).</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="panel" id="abdurrahman" role="tabpanel" aria-labelledby="t-abdurrahman">
+    <section class="person">
+      <span class="eyebrow">Donanım ve testler</span>
+      <h2>Abdurrahman</h2>
+      <p>Bu haftanın notu Abdurrahman tarafından eklenecek: <a href="https://github.com/AbdulrahmanZaidan/Tasarim/tree/main/Abdurrahman">Abdurrahman/</a>.</p>
+    </section>
+
+    <section>
+      <h2>Plan (5. hafta raporundan)</h2>
+      <ol class="next">
+        <li><span>Digital'de ekranda yazı (K3): <code>py cli.py hw digital</code> M6'yı da dışa aktarmalı, Digital'in VGA bileşeniyle.</span></li>
+        <li><span>PS/2 zaman aşımı kararı.</span></li>
+        <li><span>Parçalar gelince prototip c: gerçek monitörde DCLK ölçümü.</span></li>
+      </ol>
+    </section>
+  </div>
+
+  <div class="panel" id="sozluk" role="tabpanel" aria-labelledby="t-sozluk">
+    <section class="person">
+      <span class="eyebrow">Terimler</span>
+      <h2>Sözlük</h2>
+      <p>Bu haftanın terimleri ve raporu okumak için gereken önceki terimler. Daha eskileri: <a href="hafta5.html#sozluk">5. hafta sözlüğü</a>.</p>
+    </section>
+
+    <section>
+      <h2>C'den makineye: tek satırın yolculuğu</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Basamak</th><th>Örnek</th><th>Kim yapar</th></tr></thead>
+          <tbody>
+            <tr><td>1. C</td><td><code>LEDS = 0x55;</code></td><td style="white-space: normal">İnsan yazar</td></tr>
+            <tr><td>2. Token'lar</td><td><code>[LEDS] [=] [0x55] [;]</code></td><td style="white-space: normal">Sözcük ayırıcı</td></tr>
+            <tr><td>3. Ağaç</td><td style="white-space: normal">"F800 adresinin içine 55 yaz"</td><td style="white-space: normal">Ayrıştırıcı ve anlam denetimi</td></tr>
+            <tr><td>4. Assembly</td><td><code>LDA #$55</code> · <code>STA $F800</code></td><td style="white-space: normal">Kod üretimi</td></tr>
+            <tr><td>5. Makine kodu</td><td><code>40 55</code> · <code>45 00 F8</code></td><td style="white-space: normal">Assembler</td></tr>
+            <tr><td>6. Çalışma</td><td style="white-space: normal">6 çevrim, 1 MHz'de 6 µs; LED'ler 01010101 yanar</td><td style="white-space: normal">İşlemci</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Bu haftanın terimleri</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Terim</th><th>Ne demek</th><th>Bizde</th></tr></thead>
+          <tbody>
+            <tr><td>Derleyici</td><td style="white-space: normal">İnsanın yazdığı programı işlemcinin komutlarına çeviren program.</td><td style="white-space: normal"><code>tacc</code>, Python ile</td></tr>
+            <tr><td>Token</td><td style="white-space: normal">Program metninin en küçük anlamlı parçası: kelime, sayı, işaret.</td><td style="white-space: normal"><code>merhaba.c</code>: 80 token</td></tr>
+            <tr><td>Sözcük ayırıcı (lexer)</td><td style="white-space: normal">Metni token'lara bölen aşama.</td><td style="white-space: normal"><code>lexer.py</code></td></tr>
+            <tr><td>Ön işlemci, makro</td><td style="white-space: normal">Derlemeden önce metne dosya ekleyen (<code>#include</code>) ve adları değeriyle değiştiren (<code>#define</code>) aşama. Makro: böyle tanımlanmış ad.</td><td style="white-space: normal"><code>LEDS</code>, <code>VRAM</code>: <code>hw.h</code>'de makro</td></tr>
+            <tr><td>Ayrıştırıcı (parser)</td><td style="white-space: normal">Token'ları dilbilgisine göre cümlelere ayırıp ağaç kuran aşama.</td><td style="white-space: normal"><code>parser.py</code></td></tr>
+            <tr><td>Sözdizimi ağacı (AST)</td><td style="white-space: normal">Programın yapısını gösteren ağaç: hangi işlem hangisinin parçası, hangisi önce yapılır.</td><td style="white-space: normal"><code>--asamalar</code> ile görülür</td></tr>
+            <tr><td>Anlam denetimi</td><td style="white-space: normal">Adların tanımlı olup olmadığını, tiplerin uyup uymadığını denetleyen aşama.</td><td style="white-space: normal"><code>sema.py</code></td></tr>
+            <tr><td>Tip</td><td style="white-space: normal">Bir değerin türü ve boyu: 8 bitlik sayı, 16 bitlik sayı, adres.</td><td style="white-space: normal"><code>char</code> 8, <code>int</code> 16 bit</td></tr>
+            <tr><td>Örtük dönüşüm</td><td style="white-space: normal">Programcı yazmadan, C'nin kuralı gereği yapılan tip değişikliği (8 bitlik sayıyı 16 bitlikle toplamadan önce genişletmek gibi).</td><td style="white-space: normal">Tipli ağaçta "(örtük)" diye görünür</td></tr>
+            <tr><td>Kod üretimi</td><td style="white-space: normal">Ağaçtan işlemci komutlarını yazan aşama.</td><td style="white-space: normal"><code>codegen.py</code></td></tr>
+            <tr><td>Etiket, dallanma</td><td style="white-space: normal">Etiket: assembly'de bir yere verilen ad (<code>.L1</code>). Dallanma: koşula göre o etikete atlayan komut (<code>BNE</code>: sıfır değilse atla).</td><td style="white-space: normal"><code>if</code>, <code>while</code>, <code>for</code> bunlara dönüşür</td></tr>
+            <tr><td>Kaydırma (SHL, SHR)</td><td style="white-space: normal">Bitleri bir basamak sola ya da sağa kaydırmak: sola 2 ile çarpmak, sağa 2'ye bölmek.</td><td style="white-space: normal">64 ile çarpma = 6 kez sola kaydırma</td></tr>
+            <tr><td>Fonksiyon, çağrı (CALL, RET)</td><td style="white-space: normal">Adı olan, başka yerden çağrılabilen program parçası. CALL dönüş adresini saklayıp oraya atlar, RET geri döner.</td><td style="white-space: normal"><code>yaz()</code>, <code>tus_oku()</code></td></tr>
+            <tr><td>Yığın (stack)</td><td style="white-space: normal">Belleğin, son konanın ilk alındığı bölümü. Dönüş adresleri burada tutulur.</td><td style="white-space: normal">RAM'in en üstü (EFxx)</td></tr>
+            <tr><td>Statik çerçeve</td><td style="white-space: normal">Her fonksiyonun değişkenlerinin sabit RAM adreslerinde durması. Hızlı, ama fonksiyon kendini çağıramaz.</td><td style="white-space: normal">TA-8'in çağırma kuralı</td></tr>
+            <tr><td>Özyineleme (recursion)</td><td style="white-space: normal">Bir fonksiyonun kendini çağırması.</td><td style="white-space: normal">Desteklenmiyor, derleyici hata verir</td></tr>
+            <tr><td>Açılış kodu (crt0)</td><td style="white-space: normal">Her programın başına eklenen, <code>main</code>'den önce çalışan kısa kod: ekranı temizler, değişkenleri hazırlar.</td><td style="white-space: normal"><code>lib/crt0.asm</code></td></tr>
+            <tr><td><code>const</code></td><td style="white-space: normal">"Değişmez" işareti. Değişmez tablolar ROM'a konur.</td><td style="white-space: normal">Daktilodaki tuş tablosu</td></tr>
+            <tr><td><code>volatile</code></td><td style="white-space: normal">"Bu adrese her seferinde gerçekten eriş" işareti. Donanım adresleri (ekran, klavye) için.</td><td style="white-space: normal"><code>hw.h</code>'deki tanımlar</td></tr>
+            <tr><td>Scan code</td><td style="white-space: normal">Klavyenin bir tuşa basılınca gönderdiği kod; harfin kendisi değil.</td><td style="white-space: normal">A = <code>1C</code>, bırakma = <code>F0</code></td></tr>
+            <tr><td>Bare metal</td><td style="white-space: normal">İşletim sistemi olmadan, programın donanıma doğrudan eriştiği çalışma biçimi.</td><td style="white-space: normal">TA-8'de tek program çalışır</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Önceki haftalardan, bu raporda geçenler</h2>
+      <div class="tbl">
+        <table>
+          <thead><tr><th>Terim</th><th>Ne demek</th><th>Bizde</th></tr></thead>
+          <tbody>
+            <tr><td>Assembly</td><td style="white-space: normal">İşlemcinin komutlarının insanın okuyabileceği yazımı (<code>LDA #$55</code>).</td><td style="white-space: normal">Derleyici bunu yazar</td></tr>
+            <tr><td>Assembler</td><td style="white-space: normal">Assembly'yi sayılara (makine koduna) çeviren program.</td><td style="white-space: normal"><code>ta8/asm.py</code></td></tr>
+            <tr><td>Komut, opcode</td><td style="white-space: normal">İşlemcinin anladığı tek tek emirler ve her birinin sayı kodu.</td><td style="white-space: normal">53 komut, 88 opcode</td></tr>
+            <tr><td>Register (A, X)</td><td style="white-space: normal">İşlemcinin içindeki küçük, hızlı hafıza hücreleri. A: hesap sonucu (8 bit). X: adres tutar (16 bit).</td><td style="white-space: normal"><code>LDA</code> A'ya yükler, <code>LDX</code> X'e</td></tr>
+            <tr><td>Bayraklar</td><td style="white-space: normal">Son işlemin özeti: sıfır mı, elde var mı, negatif mi. Dallanmalar bunlara bakar.</td><td style="white-space: normal">Z, C, N, V</td></tr>
+            <tr><td>ROM, RAM</td><td style="white-space: normal">ROM: program, elektrik gidince silinmez (flash). RAM: çalışırken okunup yazılır.</td><td style="white-space: normal">32 KB + 28 KB</td></tr>
+            <tr><td>Çevrim</td><td style="white-space: normal">İşlemcinin bir adımı; komutlar 2–7 çevrim.</td><td style="white-space: normal">1 MHz'de 1 µs</td></tr>
+            <tr><td>Emülatör</td><td style="white-space: normal">İşlemcinin bilgisayardaki taklidi. Program breadboard'dan önce onda denenir.</td><td style="white-space: normal">İki emülatör: komut ve mikroadım seviyesi</td></tr>
+            <tr><td>Ekran belleği (VRAM), WAIT</td><td style="white-space: normal">Ekranda görünen karakterlerin tutulduğu bellek. Ekran çizilirken yazılırsa işlemci kısa süre bekletilir (WAIT).</td><td style="white-space: normal">F000–F7FF</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Ayrıntılar:</span>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/Taha/hafta6/README.md">6. hafta notları</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/sim/tacc/README.md">C derleyicisi kılavuzu</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/tree/main/sim/tacc">C derleyicisi</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim/blob/main/sim/examples/daktilo.c">daktilo.c</a>
+    <a href="https://github.com/AbdulrahmanZaidan/Tasarim">GitHub deposu</a>
+  </footer>
+</main>
+<script>
+(function () {
+  var ids = ['genel', 'deniz', 'abdurrahman', 'sozluk'];
+  function show(scroll) {
+    var h = location.hash.slice(1);
+    var cur = ids.indexOf(h) >= 0 ? h : 'genel';
+    ids.forEach(function (id) {
+      document.getElementById(id).hidden = id !== cur;
+      document.getElementById('t-' + id).setAttribute('aria-selected', id === cur ? 'true' : 'false');
+    });
+    if (scroll) document.querySelector('.tabs').scrollIntoView({ block: 'start' });
+  }
+  window.addEventListener('hashchange', function () { show(true); });
+  show(false);
+})();
+</script>
+</body>
+</html>

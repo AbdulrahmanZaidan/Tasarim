@@ -1243,6 +1243,33 @@ class TestExamples(unittest.TestCase):
         tablo = [m.c('tablo', k) for k in range(100)]
         self.assertEqual(tablo, [(k % 3 == 0) | (k % 5 == 0) << 1 for k in range(100)])
 
+    def test_daktilo(self):
+        """Klavye örneği: harfler, rakam, Enter, Backspace, bırakma ve E0 önekleri, Esc."""
+        codes = {'M': 0x3A, 'E': 0x24, 'R': 0x2D, 'H': 0x33, 'A': 0x1C, 'B': 0x32,
+                 'T': 0x2C, '8': 0x3E, '2': 0x1E, ' ': 0x29, 'ENTER': 0x5A, 'SIL': 0x66}
+
+        def tus(*names):
+            out = []
+            for n in names:
+                out += [codes[n], 0xF0, codes[n]]
+            return out
+        keys = (tus(*'MERHABA') + tus('ENTER') + tus('T', 'A', '8', 'SIL', '2', ' ')
+                + [0xE0, 0x75, 0xE0, 0xF0, 0x75]        # ok tuşu (yukarı): yazılmaz
+                + tus('B') + [0x76])                    # Esc
+        path = EXAMPLES / 'daktilo.c'
+        res = build(path.read_text(encoding='utf-8'), str(path))
+        screens = []
+        for micro in (False, True):
+            bus, cpu = run(res.program, micro=micro, max_cycles=2_000_000, keys=keys)
+            self.assertTrue(cpu.halted)
+            rows = [r.rstrip() for r in bus.screen()]
+            self.assertEqual(rows[0], ' TA-8 DAKTILO   (ESC: CIKIS)')
+            self.assertEqual(rows[2:4], [' MERHABA', ' TA2 B'])
+            self.assertEqual(rows[29], ' BITTI')
+            self.assertEqual(bus.leds, 13)          # 7 + 3 + 1 + boşluk + B; silme saymaz
+            screens.append((rows, cpu.cycles))
+        self.assertEqual(screens[0], screens[1])
+
     def test_cli(self):
         import contextlib
         import io
@@ -1258,6 +1285,30 @@ class TestExamples(unittest.TestCase):
             self.assertIn('durdu (HALT)', text)
             self.assertIn('|  MERHABA, TA-8!', text)
             self.assertIn('LED=01010101', text)
+
+    def test_asamalar(self):
+        """--asamalar: beş aşamanın çıktısı; makine kodu assembler'ın çıktısıyla aynı."""
+        from tacc.asamalar import show
+        lines = []
+        src = (EXAMPLES / 'merhaba.c').read_text(encoding='utf-8')
+        text, prog = show(src, str(EXAMPLES / 'merhaba.c'), out=lines.append)
+        out = '\n'.join(lines)
+        for i in range(1, 6):
+            self.assertIn(f'\n{i}. ', out)
+        self.assertEqual(text, compile_c(src, str(EXAMPLES / 'merhaba.c')).asm)
+        # 1: token'lar, makro açılımı
+        self.assertIn('[LEDS:ad]  [=:işaret]  [0x55:sayı]  [;:işaret]', out)
+        self.assertIn('makrodan sonra: ( * ( volatile char * ) 0xF800 ) = 0x55 ;', out)
+        # 2-3: ağaç; sema örtük dönüşümü ve tipi ekliyor
+        self.assertIn('Fonksiyon yaz (void (char, char, const char*))', out)
+        self.assertIn('Dönüşüm -> int (örtük) : int', out)
+        self.assertIn('Özyineleme denetimi: yok (geçti).', out)
+        # 4-5: assembly ve makine kodu; byte'lar imajdakiyle aynı
+        m = re.search(r'^([0-9A-F]{4})  40 55 +LDA #\$55$', out, re.M)
+        self.assertIsNotNone(m)
+        a = int(m.group(1), 16)
+        self.assertEqual(bytes(prog.image[a:a + 5]), bytes([0x40, 0x55, 0x45, 0x00, 0xF8]))
+        self.assertIn('Program kodu 126 byte', out)
 
 
 def ins_cycles(line):

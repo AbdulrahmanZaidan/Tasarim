@@ -7,7 +7,7 @@ Bu klasör devre simülasyonunun yazılım tarafıdır. Buradaki araçlar:
 3. **İki emülatör:** Programı çalıştırır ve devrenin vermesi gereken doğru sonucu söyler. Digital'deki devre ya da breadboard ondan farklı davranırsa hata bulunmuş olur.
 4. **Test vektörleri:** Digital'in test bileşenine yapıştırılır ya da Proteus/Arduino kaydıyla karşılaştırılır.
 5. **Çip seviyesi devre (`ta8/hw/`):** İşlemcinin 63 entegresi pin pin bağlı ve gecikmeli olarak simüle ediliyor; emülatörle çevrim çevrim sıfır fark veriyor. Aynı bağlantı listesinden Digital dosyaları ve Proteus/breadboard için bağlantı tablosu üretilir.
-6. **C derleyicisi (`tacc/`):** C alt kümesini TA-8 assembly'sine çevirir.
+6. **C derleyicisi (`tacc/`):** C alt kümesini TA-8 assembly'sine çevirir. Nasıl çalıştığı ve TA-8 için C yazma kılavuzu: [`tacc/README.md`](tacc/README.md).
 7. **Snake (`examples/snake.c`) ve `play.py`:** Final demosunun oyunu; emülatörde klavyeyle oynanır.
 8. **Arduino aracı (`ardu_cli.py`, `../arduino/`):** Breadboard'daki makinenin izini alıp emülatörle karşılaştırır, RAM'e program yükler. Donanımda henüz denenmedi.
 
@@ -52,6 +52,8 @@ py cli.py hw wiring -o tablo.md                 bağlantı tablosu: her entegren
 py cli.py hw digital                            digital/ altındaki .dig dosyalarını yeniden üret
 py cli.py hw digital --program examples/komut_testi.asm --run 800   Digital'de koştur, emülatörle karşılaştır
 py -m tacc examples/merhaba.c -o build/merhaba_c.asm --run    C programını derle ve çalıştır
+py -m tacc examples/daktilo.c -o build/daktilo_c.asm --run --keys 33,F0,33,43,F0,43,76    klavye örneği (ekranda HI)
+py -m tacc examples/merhaba.c -o build/merhaba_c.asm --asamalar    derleyicinin her aşamasını göster (token, ağaç, tip, assembly, makine kodu)
 py cli.py run examples/acilis_testi.asm --ref --cycles 5000000    açılış kendi kendini test ROM'u (1,5 sn @ 1 MHz)
 py play.py examples/snake.c                     Snake'i oyna: ok tuşları ya da WASD, Boşluk/Enter yeniden başlat, Esc çıkış
 py play.py examples/snake.c --demo              hazır tuş senaryosunu oynat (~38 sn)
@@ -82,7 +84,7 @@ Windows konsolunda Türkçe harfler bozuk görünürse önce `set PYTHONIOENCODI
 | `ta8/hw/harness.py` | Devreyi resetler, çalıştırır, her çevrimde izini alır ve emülatörle karşılaştırır |
 | `ta8/hw/wiring.py` | Bağlantı tablosu ve entegre sayımı |
 | `ta8/hw/digital.py`, `ta8/hw/digital_cpu.py` | Bağlantı listesini Digital'in `.dig` dosyasına çevirir; Digital'i komut satırından çalıştırıp izini alır |
-| `tacc/` | C derleyicisi: ön işlemci, lexer, parser, tip denetimi, kod üretimi |
+| `tacc/` | C derleyicisi: ön işlemci, lexer, parser, tip denetimi, kod üretimi. Nasıl çalıştığı ve TA-8 için C yazma kılavuzu: [`tacc/README.md`](tacc/README.md) |
 | `lib/crt0.asm`, `lib/rt_c.asm`, `lib/hw.h` | C programlarının açılış kodu, derleyicinin yardımcı rutinleri, donanım tanımları (`VRAM`, `LEDS`, `KBD`, `KSTAT`) |
 | `play.py` | Etkileşimli çalıştırıcı: programı gerçek zamanlı koşturur, ekranı terminalde gösterir, tuşları PS/2 kodlarına çevirir |
 | `ta8/ardu.py`, `ardu_cli.py` | Arduino hata ayıklama kartının bilgisayar tarafı: seri protokol, iz alma ve karşılaştırma, RAM'e yükleme. Sketch ve pin tablosu: [`../arduino/`](../arduino/README.md) |
